@@ -10,7 +10,7 @@ Arguments:
                  config/ur3e.yaml or config/z1.yaml).
     headless     true to run without a window (default: false).
     gui          true to show the GUI of the window: panels, gizmos and simulation controls (default:
-                 false).
+                 true).
 """
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
@@ -50,7 +50,7 @@ def generate_launch_description():
         ),
         DeclareLaunchArgument(
             'gui',
-            default_value='false'
+            default_value='true'
         ),
         Node(
             output='screen',
