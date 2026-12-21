@@ -10,12 +10,7 @@ time, so a robot in a MuJoCo scene has the same ROS 2 interface as a real robot 
 > [!WARNING]
 > This project is under active development.
 
-| [UR3e](#example-a-ur3e) | [Unitree Z1](#example-a-unitree-z1) | [UMIRobot](#example-the-umirobot) |
-|:---:|:---:|:---:|
-| ![The UR3e in the window of the driver](docs/images/ur3e.png) | ![The Unitree Z1 in the window of the driver](docs/images/z1.png) | ![The UMIRobot in the window of the driver](docs/images/umirobot.png) |
 
-The three examples in the window of the driver, at their home configuration, with the reference frames `x` (at the end
-effector) and `x_desired` (moved through its `set/pose` topic).
 
 ## Docker
 
@@ -135,6 +130,13 @@ git clone https://github.com/MarinhoLab/sas_robot_driver_mujoco
 cd ~/ros2_ws
 colcon build --packages-select sas_robot_driver_mujoco && source install/setup.bash
 ```
+
+| [UR3e](#example-a-ur3e) | [Unitree Z1](#example-a-unitree-z1) | [UMIRobot](#example-the-umirobot) |
+|:---:|:---:|:---:|
+| ![The UR3e in the window of the driver](docs/images/ur3e.png) | ![The Unitree Z1 in the window of the driver](docs/images/z1.png) | ![The UMIRobot in the window of the driver](docs/images/umirobot.png) |
+
+The three examples in the window of the driver, at their home configuration, with the reference frames `x` (at the end
+effector) and `x_desired` (moved through its `set/pose` topic).
 
 ## Example: a UR3e
 
