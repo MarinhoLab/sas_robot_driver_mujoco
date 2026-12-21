@@ -8,8 +8,10 @@ cpp-interface-mujoco (https://github.com/juanjqo/cpp-interface-mujoco).
 
 #include <sas_robot_driver_mujoco/sas_robot_driver_mujoco.hpp>
 #include <dqrobotics_extensions/interfaces/mujoco/DQ_MujocoInterface.h>
+#include <dqrobotics_extensions/interfaces/mujoco/DQ_MujocoSceneBuilder.h>
 #include <sas_common/sas_object_server.hpp>
 #include <sas_common/sas_simulator_server.hpp>
+#include <algorithm>
 #include <set>
 #include <stdexcept>
 
@@ -54,6 +56,7 @@ RobotDriverMujoco::RobotDriverMujoco(const std::shared_ptr<rclcpp::Node>& node,
             throw std::invalid_argument("RobotDriverMujoco::The reference frames need distinct, non-empty names.");
         reference_frame_servers_.push_back(
             std::make_unique<ObjectServer>(node, std::string(node->get_name()) + "/" + frame.name));
+        last_target_poses_.push_back(DQ_robotics::DQ(0));
     }
 
     // A sas::SimulatorServer: <node name>/start_simulation and .../stop_simulation pause and resume the
@@ -85,16 +88,39 @@ RobotDriverMujoco::RobotDriverMujoco(const std::shared_ptr<rclcpp::Node>& node,
 RobotDriverMujoco::~RobotDriverMujoco() = default;
 
 /**
- * @brief RobotDriverMujoco::_update_reference_frames moves each reference frame to the last pose
- *        received on its set/pose topic (if any), and publishes their poses on their get/pose topics,
- *        every reference_frames_publish_period.
+ * @brief The name of the handle of a draggable reference frame.
+ */
+static std::string _handle_name(const std::string& framename)
+{
+    return framename + "_handle";
+}
+
+/**
+ * @brief RobotDriverMujoco::_update_reference_frames moves each reference frame to a new pose
+ *        received on its set/pose topic (if any), makes the draggable frames follow their handles, and
+ *        publishes the poses of the frames on their get/pose topics, every reference_frames_publish_period.
  */
 void RobotDriverMujoco::_update_reference_frames()
 {
     for (std::size_t i = 0; i < reference_frame_servers_.size(); i++)
+    {
+        const auto& frame = configuration_.reference_frames[i];
+        // Only a new pose moves the frame (and its handle), so that a draggable frame stays where it was dragged
         if (reference_frame_servers_[i]->is_enabled())  // a (unit) pose was received
-            mi_->set_reference_frame_pose(configuration_.reference_frames[i].name,
-                                          reference_frame_servers_[i]->get_target_pose());
+        {
+            const DQ_robotics::DQ target_pose = reference_frame_servers_[i]->get_target_pose();
+            if (target_pose != last_target_poses_[i])
+            {
+                last_target_poses_[i] = target_pose;
+                mi_->set_reference_frame_pose(frame.name, target_pose);
+                if (frame.draggable)
+                    mi_->set_body_pose(_handle_name(frame.name), target_pose);
+            }
+        }
+        // A draggable frame follows its handle, which may have been dragged in the GUI
+        if (frame.draggable)
+            mi_->set_reference_frame_pose(frame.name, mi_->get_body_pose(_handle_name(frame.name)));
+    }
 
     const auto now = std::chrono::steady_clock::now();
     if (reference_frame_servers_.empty() || now < next_reference_frames_publish_time_)
@@ -135,6 +161,22 @@ void RobotDriverMujoco::connect()
     mi_->set_reflections_enabled(configuration_.reflections);
     mi_->load_model(configuration_.model_path);
     mi_->get_joint_positions(configuration_.robot_joint_names);  // throws if a joint is not in the scene
+    // The handles of the draggable frames: kinematic bodies that do not collide, so they never push the robot. They
+    // start at the initial pose of their frame (also after a reset), and are a bit thicker than the axes, to be easy to
+    // click.
+    const auto& frames = configuration_.reference_frames;
+    if (std::any_of(frames.begin(), frames.end(), [](const auto& frame) { return frame.draggable; }))
+        mi_->edit_scene([&frames](DQ_robotics_extensions::DQ_MujocoSceneBuilder& scene) {
+            for (const auto& frame : frames)
+            {
+                if (!frame.draggable)
+                    continue;
+                scene.add_sphere(_handle_name(frame.name), frame.initial_pose, 3.0*frame.axis_width,
+                                 DQ_robotics_extensions::DQ_MujocoSceneBuilder::BODY::KINEMATIC,
+                                 Eigen::Vector4d(1.0, 0.6, 0.0, 0.35));
+                scene.set_collisions(_handle_name(frame.name), false);
+            }
+        });
     for (const auto& frame : configuration_.reference_frames)
     {
         mi_->add_reference_frame(frame.name, frame.axis_length, frame.axis_width, frame.opacity, frame.show_label);

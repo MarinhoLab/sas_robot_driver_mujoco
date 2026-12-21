@@ -43,6 +43,8 @@ struct RobotDriverMujocoReferenceFrame
     double axis_width = 0.005;                           ///< Width of the axes, in meters.
     double opacity = 1.0;                                ///< From 0 (transparent) to 1 (opaque).
     bool show_label = true;                              ///< Show the name of the frame.
+    bool draggable = false;                              ///< With an orange handle, <name>_handle (a kinematic body
+                                                         ///< that does not collide), to drag the frame in the GUI.
 };
 
 /**
@@ -90,6 +92,7 @@ private:
     std::unique_ptr<DQ_robotics_extensions::DQ_MujocoInterface> mi_;
 
     std::vector<std::unique_ptr<ObjectServer>> reference_frame_servers_;  // one per reference frame
+    std::vector<DQ_robotics::DQ> last_target_poses_;                      // the last pose of each set/pose topic
     std::unique_ptr<SimulatorServer> simulator_server_;                   // pauses and resumes the simulation
     std::chrono::steady_clock::time_point next_reference_frames_publish_time_;
 

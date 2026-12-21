@@ -17,7 +17,7 @@ cpp-interface-mujoco (https://github.com/juanjqo/cpp-interface-mujoco).
 /**
  * @brief Reads the reference frames of the parameters: their names, in reference_frame_names, and,
  *        optionally, for each name, reference_frames.<name>.initial_pose ([x, y, z, qw, qx, qy, qz], in
- *        the world), .axis_length, .axis_width, .opacity and .show_label.
+ *        the world), .axis_length, .axis_width, .opacity, .show_label and .draggable.
  */
 static std::vector<sas::RobotDriverMujocoReferenceFrame> get_reference_frames(std::shared_ptr<rclcpp::Node>& node)
 {
@@ -46,6 +46,7 @@ static std::vector<sas::RobotDriverMujocoReferenceFrame> get_reference_frames(st
         sas::get_ros_optional_parameter(node, prefix + "axis_width", frame.axis_width, frame.axis_width);
         sas::get_ros_optional_parameter(node, prefix + "opacity", frame.opacity, frame.opacity);
         sas::get_ros_optional_parameter(node, prefix + "show_label", frame.show_label, frame.show_label);
+        sas::get_ros_optional_parameter(node, prefix + "draggable", frame.draggable, frame.draggable);
         frames.push_back(frame);
     }
     return frames;
