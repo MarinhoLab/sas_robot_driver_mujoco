@@ -55,6 +55,8 @@ struct RobotDriverMujocoConfiguration
     std::string home_keyframe;                             ///< Keyframe to start from ("": the initial state of the model).
     bool headless = false;                                 ///< Without a window (e.g., in a container or a CI).
     bool gui = false;                                      ///< The GUI of the window (no effect when headless).
+    bool shadows = false;                                  ///< Shadows in the window (off: faster without a GPU).
+    bool reflections = false;                              ///< Reflections in the window (off: faster without a GPU).
     int window_width = 1280;                               ///< Size of the window, in screen coordinates.
     int window_height = 920;
     std::tuple<Eigen::VectorXd, Eigen::VectorXd> joint_limits;  ///< (q_min, q_max) in radians.

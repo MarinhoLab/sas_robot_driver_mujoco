@@ -130,6 +130,9 @@ void RobotDriverMujoco::connect()
                                                "", configuration_.window_width, configuration_.window_height);
     if (configuration_.gui)
         mi_->set_gui_enabled(true);
+    // Before the model, so that the window opens with them
+    mi_->set_shadows_enabled(configuration_.shadows);
+    mi_->set_reflections_enabled(configuration_.reflections);
     mi_->load_model(configuration_.model_path);
     mi_->get_joint_positions(configuration_.robot_joint_names);  // throws if a joint is not in the scene
     for (const auto& frame : configuration_.reference_frames)

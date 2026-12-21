@@ -17,6 +17,34 @@ time, so a robot in a MuJoCo scene has the same ROS 2 interface as a real robot 
 The three examples in the window of the driver, at their home configuration, with the reference frames `x` (at the end
 effector) and `x_desired` (moved through its `set/pose` topic).
 
+## Docker
+
+[`docker/compose.yaml`](docker/compose.yaml) builds the image of [`docker/Dockerfile`](docker/Dockerfile)
+(cpp-interface-mujoco, its robot models, and this package) and runs an example, with the window on the display of the
+host:
+
+```shell
+cd docker
+xhost +local:root   # if the X server refuses the connection
+```
+
+Without a GPU (the window is drawn in software):
+
+```shell
+docker compose up --build ur3e   # or z1, or scene
+```
+
+With an NVIDIA GPU and the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/):
+
+```shell
+SIMULATOR_RUNTIME=nvidia docker compose up --build ur3e   # or z1, or scene
+```
+
+The `scene` service runs a scene of the host, set in [`docker/.env`](docker/.env) (by default, the UMIRobot of this
+package) or in the shell, e.g.,
+`SCENE_DIR=~/my_scenes SCENE_FILE=ur3e_on_a_table.xml ROBOT_NAME=ur3e docker compose up scene`. Ctrl+C (or
+`docker compose down`) stops the driver cleanly.
+
 ## How it works
 
 `sas::RobotDriverMujoco` is a `sas::RobotDriver` run by `sas::RobotDriverROS`:
@@ -44,7 +72,7 @@ closing the window of the scene. The window is checked in the control loop callb
 | `thread_sampling_time_sec` | required | Period of the control loop of `RobotDriverROS` |
 | `home_keyframe` | optional (`""`) | Keyframe to start from (`""`: the initial state of the model) |
 | `headless` | optional (`false`) | Run without a window |
-| `gui` | optional (`false`) | Show the GUI of the window (see [GUI](#gui)) |
+| `gui` | optional (`true`) | Show the GUI of the window |
 | `window_width`, `window_height` | optional (`1280`, `920`) | Size of the window, in screen coordinates |
 | `reference_frame_names` | optional (none) | The reference frames (see below) |
 | `reference_frames_publish_period` | optional (`0.01`) | Period of the `get/pose` topics of the reference frames, in seconds |
@@ -160,66 +188,7 @@ used with the real robot apply to the simulation.
 | `name` | `ur3e` | The name of the node, which is also the prefix of its topics |
 | `config_file` | `config/<name>.yaml` of this package | The parameters of the robot (e.g., `config/ur3e.yaml`, `config/z1.yaml`) |
 | `headless` | `false` | Run without a window |
-| `gui` | `false` | Show the GUI of the window (see [GUI](#gui)) |
-
-## GUI
-
-With `gui:=true`, the window shows the GUI of cpp-interface-mujoco: panels around the 3D view (the bodies of the scene,
-the pose of the selected body, the joints, the sensors, the visualization options), simulation controls, gizmos to move
-bodies, and Ctrl + drag to push them (see its [README](https://github.com/juanjqo/cpp-interface-mujoco#gui)):
-
-```shell
-ros2 launch sas_robot_driver_mujoco robot_launch.py model_path:=<scene.xml> gui:=true
-```
-
-In the driver:
-
-- Pause stops the simulation for the clients too: the joint states stay the same, and the commands are applied when
-  it plays again.
-- Reset (and Backspace) goes to the initial configuration of the model, not to `home_keyframe`; use Simulation > Reset
-  to keyframe for that. The keys act whenever the window has the focus.
-- The joint sliders and the gizmos move the robot only while they are dragged: then the actuators follow the commands
-  of the clients again. Ctrl + drag pushes the robot, e.g., to test a controller against disturbances.
-
-The GUI needs cpp-interface-mujoco built with it (the default); otherwise `gui:=true` stops the driver with an error.
-
-## Docker
-
-[`docker/Dockerfile`](docker/Dockerfile) builds an image from `murilomarinho/sas:jazzy` with the dependencies of
-cpp-interface-mujoco (GLFW, OpenGL, EGL, DQ Robotics, and the current SAS packages), cpp-interface-mujoco itself (with
-MuJoCo 3.16), cpp-interface-mujoco-robots (its models are in `$MUJOCO_ROBOTS_MODELS`), and this package.
-[`docker/compose.yaml`](docker/compose.yaml) runs the UR3e or the Z1 example with it, on the host network, with the
-window on the display of the host:
-
-```shell
-cd docker
-xhost +local:root   # if the X server refuses the connection
-docker compose up --build ur3e   # or z1, or scene (see below)
-```
-
-The `scene` service runs any scene of the host: the folder `SCENE_DIR` is mounted on `/scene` (with the files the scene
-includes and its meshes), and the driver loads `SCENE_FILE` from it. `ROBOT_NAME` is the prefix of the topics and chooses
-the parameters of the robot (`config/<ROBOT_NAME>.yaml` of this package: `ur3e`, `z1` or `umirobot`), unless
-`CONFIG_FILE`, a YAML file in `SCENE_DIR`, is given. They are set in [`docker/.env`](docker/.env), which runs the
-UMIRobot of this package, or in the shell:
-
-```shell
-docker compose up --build scene   # the UMIRobot (docker/.env)
-SCENE_DIR=~/my_scenes SCENE_FILE=ur3e_on_a_table.xml ROBOT_NAME=ur3e docker compose up scene
-```
-
-Inside the image, the models of cpp-interface-mujoco-robots are in `/root/git/cpp-interface-mujoco-robots/models`
-(`$MUJOCO_ROBOTS_MODELS`), so a scene of the host can include them with that absolute path.
-
-The topics are reachable from the host and from other containers (e.g., `ros2 topic echo /ur3e/get/joint_states`).
-Without a display, add `headless:=true` to the command of the service. `docker compose down` (or Ctrl+C on
-`docker compose up`) stops the driver cleanly.
-
-Two settings make this work, and are needed in other compose files that run the driver:
-- `FASTDDS_BUILTIN_TRANSPORTS: UDPv4`: the shared memory of Fast DDS fails silently between processes of different
-  users (root in the container, your user on the host), which then see the topics but not their messages.
-- No `tty: true`: with a tty, `ros2 launch` does not pass the SIGINT of `docker stop` to the driver, which is then
-  killed after the grace period. The image stops its containers with SIGINT (`STOPSIGNAL SIGINT`).
+| `gui` | `true` | Show the GUI of the window |
 
 ## License
 

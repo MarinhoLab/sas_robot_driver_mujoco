@@ -42,10 +42,16 @@ RUN apt-get update && \
 # Create the git folder to clone github repositories
 RUN mkdir -p ~/git
 
+# The branches of cpp-interface-mujoco and cpp-interface-mujoco-robots. The ADD of the last commit of each branch
+# rebuilds its layer when the branch has a new commit, instead of using the cached one.
+ARG CPP_INTERFACE_MUJOCO_BRANCH=main
+ARG CPP_INTERFACE_MUJOCO_ROBOTS_BRANCH=main
+
 ########################################################################################################
 # Clone cpp-interface-mujoco into ~/git, then configure, build, and install it (without its tests and examples)
+ADD https://api.github.com/repos/juanjqo/cpp-interface-mujoco/git/refs/heads/${CPP_INTERFACE_MUJOCO_BRANCH} /tmp/cpp_interface_mujoco_ref.json
 RUN cd ~/git/ && \
-    git clone https://github.com/juanjqo/cpp-interface-mujoco.git && \
+    git clone --branch ${CPP_INTERFACE_MUJOCO_BRANCH} https://github.com/juanjqo/cpp-interface-mujoco.git && \
     cd ~/git/cpp-interface-mujoco/ && \
     cmake -S . -B build \
         -DCMAKE_BUILD_TYPE=Release \
@@ -60,8 +66,9 @@ RUN cd ~/git/ && \
 # Clone cpp-interface-mujoco-robots into ~/git, for its models (the scenes given to the driver, e.g.,
 # ~/git/cpp-interface-mujoco-robots/models/universal_robots_ur3e/scene.xml), then build and install its library
 # (the robots, with their kinematics, for the controllers)
+ADD https://api.github.com/repos/juanjqo/cpp-interface-mujoco-robots/git/refs/heads/${CPP_INTERFACE_MUJOCO_ROBOTS_BRANCH} /tmp/cpp_interface_mujoco_robots_ref.json
 RUN cd ~/git/ && \
-    git clone https://github.com/juanjqo/cpp-interface-mujoco-robots.git && \
+    git clone --branch ${CPP_INTERFACE_MUJOCO_ROBOTS_BRANCH} https://github.com/juanjqo/cpp-interface-mujoco-robots.git && \
     cd ~/git/cpp-interface-mujoco-robots/ && \
     cmake -S . -B build \
         -DCMAKE_BUILD_TYPE=Release \

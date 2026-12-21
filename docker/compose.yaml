@@ -9,7 +9,13 @@
 #   docker compose up --build ur3e
 #   docker compose up --build z1
 #   docker compose up --build scene
-# Without a window (e.g., on a server), add headless:=true to the command of the service.
+# Without a window (e.g., on a server), add headless:=true to the command of the service, and without the GUI of the
+# window, gui:=false.
+#
+# With an NVIDIA GPU and the NVIDIA Container Toolkit, the window is drawn on the GPU instead of in software, with
+# shadows and reflections (without the GPU they are off, as they slow the rendering down):
+#   SIMULATOR_RUNTIME=nvidia docker compose up --build ur3e
+# or, to not write it each time, export SIMULATOR_RUNTIME=nvidia in the shell of that computer.
 
 # The settings shared by the services
 x-driver: &driver
@@ -24,6 +30,13 @@ x-driver: &driver
     # ROS 2 through UDP only: the shared memory of Fast DDS fails silently between processes of different users
     # (root here, the user on the host), so the host would see the topics but not their messages.
     FASTDDS_BUILTIN_TRANSPORTS: UDPv4
+    # With SIMULATOR_RUNTIME=nvidia, the NVIDIA GPU draws the window; by default (runc), the Mesa of the image does it
+    # in software. These variables are only used by the runtime nvidia.
+    NVIDIA_VISIBLE_DEVICES: all
+    NVIDIA_DRIVER_CAPABILITIES: all
+    # true if SIMULATOR_RUNTIME is set (the GPU), and empty otherwise: the shadows:= and reflections:= of the commands
+    SHADOWS_AND_REFLECTIONS: ${SIMULATOR_RUNTIME:+true}
+  runtime: ${SIMULATOR_RUNTIME:-runc}
   privileged: true  # Needed for some gpu configurations.
   volumes:
     - /tmp/.X11-unix:/tmp/.X11-unix  # x server related
@@ -39,13 +52,15 @@ services:
     <<: *driver
     command: /bin/bash -c "
             ros2 launch sas_robot_driver_mujoco robot_launch.py name:=ur3e
-            model_path:=$${MUJOCO_ROBOTS_MODELS}/universal_robots_ur3e/scene.xml"
+            model_path:=$${MUJOCO_ROBOTS_MODELS}/universal_robots_ur3e/scene.xml
+            shadows:=$${SHADOWS_AND_REFLECTIONS:-false} reflections:=$${SHADOWS_AND_REFLECTIONS:-false}"
 
   z1:
     <<: *driver
     command: /bin/bash -c "
             ros2 launch sas_robot_driver_mujoco robot_launch.py name:=z1
-            model_path:=$${MUJOCO_ROBOTS_MODELS}/unitree_z1/scene.xml"
+            model_path:=$${MUJOCO_ROBOTS_MODELS}/unitree_z1/scene.xml
+            shadows:=$${SHADOWS_AND_REFLECTIONS:-false} reflections:=$${SHADOWS_AND_REFLECTIONS:-false}"
 
   # A scene of the host: SCENE_DIR (the folder of the scene, with the files it includes and its meshes) is mounted on
   # /scene, and the driver loads /scene/SCENE_FILE. The robot is named ROBOT_NAME, which is the prefix of the topics and
@@ -64,4 +79,5 @@ services:
     command: /bin/bash -c "
             ros2 launch sas_robot_driver_mujoco robot_launch.py name:=${ROBOT_NAME:-umirobot}
             model_path:=/scene/${SCENE_FILE:-scene.xml}
+            shadows:=$${SHADOWS_AND_REFLECTIONS:-false} reflections:=$${SHADOWS_AND_REFLECTIONS:-false}
             $${CONFIG_FILE:+config_file:=/scene/$$CONFIG_FILE}"

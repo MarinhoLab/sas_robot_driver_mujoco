@@ -10,7 +10,9 @@ Arguments:
                  config/ur3e.yaml or config/z1.yaml).
     headless     true to run without a window (default: false).
     gui          true to show the GUI of the window: panels, gizmos and simulation controls (default:
-                 false).
+                 true).
+    shadows      true to draw shadows in the window (default: false, faster without a GPU).
+    reflections  true to draw reflections in the window (default: false, faster without a GPU).
 """
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
@@ -26,6 +28,8 @@ def generate_launch_description():
     model_path = LaunchConfiguration('model_path')
     headless = LaunchConfiguration('headless')
     gui = LaunchConfiguration('gui')
+    shadows = LaunchConfiguration('shadows')
+    reflections = LaunchConfiguration('reflections')
 
     return LaunchDescription([
         DeclareLaunchArgument(
@@ -50,6 +54,14 @@ def generate_launch_description():
         ),
         DeclareLaunchArgument(
             'gui',
+            default_value='true'
+        ),
+        DeclareLaunchArgument(
+            'shadows',
+            default_value='false'
+        ),
+        DeclareLaunchArgument(
+            'reflections',
             default_value='false'
         ),
         Node(
@@ -61,6 +73,8 @@ def generate_launch_description():
             parameters=[config_file,
                         {'model_path': model_path,
                          'headless': ParameterValue(headless, value_type=bool),
-                         'gui': ParameterValue(gui, value_type=bool)}]
+                         'gui': ParameterValue(gui, value_type=bool),
+                         'shadows': ParameterValue(shadows, value_type=bool),
+                         'reflections': ParameterValue(reflections, value_type=bool)}]
         ),
     ])
