@@ -23,7 +23,7 @@
     reference_frames:
       x_desired:  # e.g., the desired pose of the end effector
         initial_pose: [0.2985, 0.131, 0.3033, 0.0, 0.7071, 0.7071, 0.0]  # x, y, z, qw, qx, qy, qz (in the world)
-        axis_length: 0.1   # optional, meters (default 0.1)
+        axis_length: 0.2   # optional, meters (default 0.1)
         axis_width: 0.005  # optional, meters (default 0.005)
         opacity: 0.5       # optional, from 0 to 1 (default 1)
         show_label: true   # optional (default true)
@@ -32,3 +32,5 @@
         initial_pose: [0.2985, 0.131, 0.3033, 0.0, 0.7071, 0.7071, 0.0]
         draggable: false   # moved only by its set/pose topic (e.g., a controller that computes it)
         opacity: 1.0
+        axis_length: 0.2   # optional, meters (default 0.1)
+        axis_width: 0.005  # optional, meters (default 0.005)
