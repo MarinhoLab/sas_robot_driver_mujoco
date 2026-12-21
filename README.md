@@ -100,8 +100,10 @@ reference_frames:
     axis_width: 0.005  # meters (default 0.005)
     opacity: 0.5       # from 0 to 1 (default 1)
     show_label: true   # (default true)
+    draggable: true    # an orange handle (a kinematic body that does not collide) to drag it in the GUI (default false)
   x:
     initial_pose: [0.2985, 0.131, 0.3033, 0.0, 0.7071, 0.7071, 0.0]
+    draggable: false   # moved only by its set/pose topic
 ```
 
 To have no reference frames, leave out `reference_frame_names` (ROS 2 cannot read an empty list from a YAML file).
