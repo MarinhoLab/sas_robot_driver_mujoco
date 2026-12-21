@@ -1,5 +1,7 @@
 ![Static Badge](https://img.shields.io/badge/status-experimental-critical)![Static Badge](https://img.shields.io/badge/Written_in-C%2B%2B17-blue)![Static Badge](https://img.shields.io/badge/ROS_2-Jazzy-blue)![Static Badge](https://img.shields.io/badge/MuJoCo-3.16-orange)
 
+![The UR3e in the window of the driver](docs/images/ur3e_gui.png)
+
 # sas_robot_driver_mujoco
 
 A [SAS](https://smartarmstack.github.io/) robot driver for robots in [MuJoCo](https://mujoco.org) scenes, based on
