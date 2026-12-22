@@ -1,0 +1,71 @@
+# The services of compose.yaml (ur3e, z1 and scene) for Docker Desktop on macOS (Apple silicon: the images are built for
+# arm64, without emulation). From this folder:
+#   docker compose -f compose.macos.yaml up --build ur3e   # or z1, or scene
+# and open the window of the scene in the browser:
+#   http://localhost:6080/vnc.html?autoconnect=true&resize=scale
+#
+# What changes from compose.yaml, and why:
+# - The window. The containers run in a Linux virtual machine without access to the GPU or to the screen of the Mac, and
+#   the OpenGL of XQuartz is too old for MuJoCo. The window is drawn in software on the X server of the service display,
+#   which is started with the driver and shown in the browser.
+# - The network. The host network is the one of the virtual machine, not of the Mac, so the containers use the network of
+#   this project. ROS 2 works between them, but not with ROS 2 nodes that run on macOS. To use the topics:
+#     docker compose -f compose.macos.yaml exec ur3e bash -c "ros2 topic echo /ur3e/get/joint_states"
+#
+# Needs Docker Compose 2.24.4 or newer (!override and !reset). Its warning that DISPLAY is not set (by compose.yaml) is
+# harmless: DISPLAY is replaced here.
+
+x-macos: &macos
+  environment:
+    DISPLAY: ":1"  # of the service display
+  privileged: !reset false
+  network_mode: !reset null
+  ipc: "service:display"  # the shared memory of X, to draw the window faster
+  depends_on:
+    display:
+      condition: service_healthy
+
+services:
+  display:
+    image: sas_robot_driver_mujoco_display
+    build: display
+    init: true
+    ipc: shareable
+    environment:
+      DISPLAY_SIZE: ${DISPLAY_SIZE:-1920x1200}
+    ports:
+      - "127.0.0.1:${DISPLAY_PORT:-6080}:6080"  # only from this computer: there is no password
+    volumes:
+      - x11:/tmp/.X11-unix
+    healthcheck:
+      test: ["CMD", "bash", "-c", "test -S /tmp/.X11-unix/X1 && : > /dev/tcp/localhost/6080"]
+      interval: 2s
+      retries: 15
+
+  ur3e:
+    extends:
+      file: compose.yaml
+      service: ur3e
+    <<: *macos
+    volumes: !override
+      - x11:/tmp/.X11-unix
+
+  z1:
+    extends:
+      file: compose.yaml
+      service: z1
+    <<: *macos
+    volumes: !override
+      - x11:/tmp/.X11-unix
+
+  scene:
+    extends:
+      file: compose.yaml
+      service: scene
+    <<: *macos
+    volumes: !override
+      - x11:/tmp/.X11-unix
+      - ${SCENE_DIR:?Set SCENE_DIR to the folder of the scene (see .env)}:/scene:ro
+
+volumes:
+  x11:

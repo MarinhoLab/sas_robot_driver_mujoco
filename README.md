@@ -17,23 +17,21 @@ time, so a robot in a MuJoCo scene has the same ROS 2 interface as a real robot 
 ## Docker
 
 [`docker/compose.yaml`](docker/compose.yaml) builds the image of [`docker/Dockerfile`](docker/Dockerfile)
-(cpp-interface-mujoco, its robot models, and this package) and runs an example, with the window on the display of the
-host:
-
-```shell
-cd docker
-xhost +local:root   # if the X server refuses the connection
-```
+(cpp-interface-mujoco, its robot models, and this package) and runs an example.
 
 Without a GPU (the window is drawn in software):
 
 ```shell
+cd docker
+xhost +local:root   # if the X server refuses the connection
 docker compose up --build ur3e   # or z1, or scene
 ```
 
 With an NVIDIA GPU and the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/):
 
 ```shell
+cd docker
+xhost +local:root   # if the X server refuses the connection
 SIMULATOR_RUNTIME=nvidia docker compose up --build ur3e   # or z1, or scene
 ```
 
@@ -41,6 +39,32 @@ The `scene` service runs a scene of the host, set in [`docker/.env`](docker/.env
 package) or in the shell, e.g.,
 `SCENE_DIR=~/my_scenes SCENE_FILE=ur3e_on_a_table.xml ROBOT_NAME=ur3e docker compose up scene`. Ctrl+C (or
 `docker compose down`) stops the driver cleanly.
+
+To see the joints of the robot from its running container (in another terminal, also in the folder `docker`):
+
+```shell
+docker compose exec ur3e bash -c "ros2 topic echo /ur3e/get/joint_states"
+```
+
+For the other services: `z1` with `/z1/get/joint_states`, and `scene` with `/<ROBOT_NAME>/get/joint_states` (by default,
+`/umirobot/get/joint_states`).
+
+### macOS (Apple silicon)
+
+With Docker Desktop, use [`docker/compose.macos.yaml`](docker/compose.macos.yaml), which has the same services:
+
+```shell
+cd docker
+docker compose -f compose.macos.yaml up --build ur3e   # or z1, or scene
+```
+
+and open the window at <http://localhost:6080/vnc.html?autoconnect=true&resize=scale>. XQuartz is not needed. The window is
+drawn in software, as Docker has no access to the GPU of the Mac. The topics are visible from the containers of the
+project, but not from ROS 2 nodes that run on macOS:
+
+```shell
+docker compose -f compose.macos.yaml exec ur3e bash -c "ros2 topic echo /ur3e/get/joint_states"
+```
 
 ## How it works
 
