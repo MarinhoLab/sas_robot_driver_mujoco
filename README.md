@@ -1,6 +1,6 @@
 ![Static Badge](https://img.shields.io/badge/status-experimental-critical)![Static Badge](https://img.shields.io/badge/Written_in-C%2B%2B17-blue)![Static Badge](https://img.shields.io/badge/ROS_2-Jazzy-blue)![Static Badge](https://img.shields.io/badge/MuJoCo-3.16-orange)[![cpp-interface-mujoco](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2FMarinhoLab%2Fsas_robot_driver_mujoco%2Fmain%2FCMakeLists.txt&search=find_package%5C%28dqrobotics-interface-mujoco%20%28%5B0-9.%5D%2B%29&replace=%241&label=cpp-interface-mujoco&color=blue)](https://github.com/juanjqo/cpp-interface-mujoco)
 
-![The UR3e in the window of the driver](docs/images/ur3e_gui.png)
+![The UR3e in the window of the driver, with the trails of two reference frames](docs/images/ur3e_gui.png)
 
 # sas_robot_driver_mujoco
 
