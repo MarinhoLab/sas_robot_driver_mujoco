@@ -45,6 +45,10 @@ struct RobotDriverMujocoReferenceFrame
     bool show_label = true;                              ///< Show the name of the frame.
     bool draggable = false;                              ///< With an orange handle, <name>_handle (a kinematic body
                                                          ///< that does not collide), to drag the frame in the GUI.
+    bool trail = false;                                  ///< Draw the line that the frame leaves as it moves.
+    double trail_length = 1.0;                           ///< Length of the trail, in meters: the last part of the motion.
+    Eigen::Vector4d trail_color = Eigen::Vector4d(1.0, 0.5, 0.0, 1.0);  ///< Red, green, blue, opacity, from 0 to 1.
+    double trail_width = 3.0;                            ///< Width of the trail, in pixels.
 };
 
 /**

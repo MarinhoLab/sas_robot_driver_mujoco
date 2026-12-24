@@ -12,6 +12,7 @@ cpp-interface-mujoco (https://github.com/juanjqo/cpp-interface-mujoco).
 #include <sas_common/sas_object_server.hpp>
 #include <sas_common/sas_simulator_server.hpp>
 #include <algorithm>
+#include <cmath>
 #include <set>
 #include <stdexcept>
 
@@ -19,6 +20,8 @@ using DQ_robotics_extensions::DQ_MujocoInterface;
 
 namespace sas
 {
+
+static constexpr double MAX_TRAIL_LENGTH = 1000.0;  // meters
 
 /**
  * @brief RobotDriverMujoco::RobotDriverMujoco
@@ -54,6 +57,9 @@ RobotDriverMujoco::RobotDriverMujoco(const std::shared_ptr<rclcpp::Node>& node,
     {
         if (frame.name.empty() || !names.insert(frame.name).second)
             throw std::invalid_argument("RobotDriverMujoco::The reference frames need distinct, non-empty names.");
+        if (frame.trail && !(frame.trail_length > 0 && frame.trail_length <= MAX_TRAIL_LENGTH))
+            throw std::invalid_argument("RobotDriverMujoco::The trail_length of \"" + frame.name + "\" must be positive, "
+                                        "and " + std::to_string(static_cast<int>(MAX_TRAIL_LENGTH)) + " m at most.");
         reference_frame_servers_.push_back(
             std::make_unique<ObjectServer>(node, std::string(node->get_name()) + "/" + frame.name));
         last_target_poses_.push_back(DQ_robotics::DQ(0));
@@ -96,6 +102,14 @@ static std::string _handle_name(const std::string& framename)
 }
 
 /**
+ * @brief The name of the trail of a reference frame.
+ */
+static std::string _trail_name(const std::string& framename)
+{
+    return framename + "_trail";
+}
+
+/**
  * @brief RobotDriverMujoco::_update_reference_frames moves each reference frame to a new pose
  *        received on its set/pose topic (if any), makes the draggable frames follow their handles, and
  *        publishes the poses of the frames on their get/pose topics, every reference_frames_publish_period.
@@ -111,6 +125,9 @@ void RobotDriverMujoco::_update_reference_frames()
             const DQ_robotics::DQ target_pose = reference_frame_servers_[i]->get_target_pose();
             if (target_pose != last_target_poses_[i])
             {
+                // The trail starts at the first pose received, without a line from the initial one
+                if (frame.trail && last_target_poses_[i] == DQ_robotics::DQ(0))
+                    mi_->clear_trajectory(_trail_name(frame.name));
                 last_target_poses_[i] = target_pose;
                 mi_->set_reference_frame_pose(frame.name, target_pose);
                 if (frame.draggable)
@@ -146,7 +163,7 @@ void RobotDriverMujoco::_check_size(const Eigen::VectorXd& v, const std::string&
 
 /**
  * @brief RobotDriverMujoco::connect loads the scene (and opens its window, unless headless, with the
- *        GUI if gui), and adds the reference frames, at their initial poses.
+ *        GUI if gui), and adds the reference frames, at their initial poses, and their trails.
  * @throws std::runtime_error If gui is set and cpp-interface-mujoco was built without the GUI
  */
 void RobotDriverMujoco::connect()
@@ -181,6 +198,15 @@ void RobotDriverMujoco::connect()
     {
         mi_->add_reference_frame(frame.name, frame.axis_length, frame.axis_width, frame.opacity, frame.show_label);
         mi_->set_reference_frame_pose(frame.name, frame.initial_pose);
+        if (frame.trail)
+        {
+            // A point every 2 mm, or more in the long trails, as those added in the GUI
+            const double min_distance = std::max(0.002, frame.trail_length/2000.0);
+            const int max_points = std::max(2, static_cast<int>(std::lround(frame.trail_length/min_distance)) + 1);
+            mi_->add_trail_trajectory(_trail_name(frame.name), frame.name,
+                                      DQ_MujocoInterface::TRAIL_SOURCE::REFERENCE_FRAME,
+                                      max_points, min_distance, frame.trail_color, frame.trail_width);
+        }
     }
 }
 

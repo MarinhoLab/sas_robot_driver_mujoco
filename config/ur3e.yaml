@@ -28,9 +28,15 @@
         opacity: 0.5       # optional, from 0 to 1 (default 1)
         show_label: true   # optional (default true)
         draggable: true    # optional, an orange handle to drag it in the GUI (default false)
+        trail: true        # optional, draw the line that the frame leaves as it moves (default false)
+        trail_length: 1.0  # optional, meters: the last part of the motion (default 1.0)
+        trail_color: [1.0, 0.5, 0.0, 1.0]  # optional, red, green, blue, opacity, from 0.0 to 1.0 (default: this orange)
+        trail_width: 3.0   # optional, pixels (default 3.0)
       x:  # e.g., the pose of the end effector
         initial_pose: [0.2985, 0.131, 0.3033, 0.0, 0.7071, 0.7071, 0.0]
         draggable: false   # moved only by its set/pose topic (e.g., a controller that computes it)
+        trail: true
+        trail_color: [0.0, 0.8, 1.0, 1.0]  # light blue
         opacity: 1.0
         axis_length: 0.2   # optional, meters (default 0.1)
         axis_width: 0.005  # optional, meters (default 0.005)

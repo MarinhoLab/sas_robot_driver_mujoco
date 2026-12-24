@@ -135,7 +135,15 @@ reference_frames:
   x:
     initial_pose: [0.2985, 0.131, 0.3033, 0.0, 0.7071, 0.7071, 0.0]
     draggable: false   # moved only by its set/pose topic
+    trail: true        # draw the line that the frame leaves as it moves (default false)
+    trail_length: 1.0  # meters: the last part of the motion (default 1.0)
+    trail_color: [0.0, 0.8, 1.0, 1.0]  # red, green, blue, opacity, from 0.0 to 1.0 (default [1.0, 0.5, 0.0, 1.0], orange)
+    trail_width: 3.0   # pixels (default 3.0)
 ```
+
+Write the numbers with decimals (`1.0`, not `1`), as ROS 2 distinguishes integers. A trail starts at the first pose that
+the frame receives, or at the initial one if it is dragged first, and it is cleared when the simulation is reset. In the
+GUI, *Trajectories* hides or clears it (its name is `<frame>_trail`).
 
 To have no reference frames, leave out `reference_frame_names` (ROS 2 cannot read an empty list from a YAML file).
 

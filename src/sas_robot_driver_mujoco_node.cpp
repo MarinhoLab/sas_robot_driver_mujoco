@@ -17,7 +17,8 @@ cpp-interface-mujoco (https://github.com/juanjqo/cpp-interface-mujoco).
 /**
  * @brief Reads the reference frames of the parameters: their names, in reference_frame_names, and,
  *        optionally, for each name, reference_frames.<name>.initial_pose ([x, y, z, qw, qx, qy, qz], in
- *        the world), .axis_length, .axis_width, .opacity, .show_label and .draggable.
+ *        the world), .axis_length, .axis_width, .opacity, .show_label, .draggable, .trail, .trail_length,
+ *        .trail_color ([red, green, blue, opacity]) and .trail_width.
  */
 static std::vector<sas::RobotDriverMujocoReferenceFrame> get_reference_frames(std::shared_ptr<rclcpp::Node>& node)
 {
@@ -47,6 +48,15 @@ static std::vector<sas::RobotDriverMujocoReferenceFrame> get_reference_frames(st
         sas::get_ros_optional_parameter(node, prefix + "opacity", frame.opacity, frame.opacity);
         sas::get_ros_optional_parameter(node, prefix + "show_label", frame.show_label, frame.show_label);
         sas::get_ros_optional_parameter(node, prefix + "draggable", frame.draggable, frame.draggable);
+        sas::get_ros_optional_parameter(node, prefix + "trail", frame.trail, frame.trail);
+        sas::get_ros_optional_parameter(node, prefix + "trail_length", frame.trail_length, frame.trail_length);
+        sas::get_ros_optional_parameter(node, prefix + "trail_width", frame.trail_width, frame.trail_width);
+        std::vector<double> trail_color;
+        sas::get_ros_optional_parameter(node, prefix + "trail_color", trail_color,
+                                        sas::vectorxd_to_std_vector_double(frame.trail_color));
+        if (trail_color.size() != 4)
+            throw std::invalid_argument(prefix + "trail_color must be [red, green, blue, opacity], from 0.0 to 1.0.");
+        frame.trail_color = sas::std_vector_double_to_vectorxd(trail_color);
         frames.push_back(frame);
     }
     return frames;
