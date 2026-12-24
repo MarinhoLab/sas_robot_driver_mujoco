@@ -1,6 +1,7 @@
-# The services of compose.yaml (ur3e, z1 and scene) for Docker Desktop on macOS (Apple silicon: the images are built for
+# The services of compose.yaml (ur3e, z1, scene and client) for Docker Desktop on macOS (Apple silicon: the images are built for
 # arm64, without emulation). From this folder:
 #   docker compose -f compose.macos.yaml up --build ur3e   # or z1, or scene
+#   docker compose -f compose.macos.yaml up --build ur3e client   # the UR3e, moved by the client
 # and open the window of the scene in the browser:
 #   http://localhost:6080/vnc.html?autoconnect=true&resize=scale
 #
@@ -66,6 +67,12 @@ services:
     volumes: !override
       - x11:/tmp/.X11-unix
       - ${SCENE_DIR:?Set SCENE_DIR to the folder of the scene (see .env)}:/scene:ro
+
+  client:  # without a window
+    extends:
+      file: compose.yaml
+      service: client
+    network_mode: !reset null
 
 volumes:
   x11:

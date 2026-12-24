@@ -2,6 +2,7 @@
 #   ur3e:  a UR3e (config/ur3e.yaml), with the window of the scene.
 #   z1:    a Unitree Z1 (config/z1.yaml), with the window of the scene.
 #   scene: any scene of the host (an MJCF file in SCENE_DIR, see .env), e.g., the UMIRobot of models/umirobot.
+#   client: a SAS client in Python (scripts/joint_interface_example.py), which moves the robot of one of the others.
 # All talk through ROS 2 on the host network: the topics are /<name>/... (e.g., ros2 topic echo
 # /ur3e/get/joint_states, from the host or from another container).
 #
@@ -9,6 +10,7 @@
 #   docker compose up --build ur3e
 #   docker compose up --build z1
 #   docker compose up --build scene
+#   docker compose up --build ur3e client   # the UR3e, moved by the client
 # Without a window (e.g., on a server), add headless:=true to the command of the service, and without the GUI of the
 # window, gui:=false.
 #
@@ -81,3 +83,19 @@ services:
             model_path:=/scene/${SCENE_FILE:-scene.xml}
             shadows:=$${SHADOWS_AND_REFLECTIONS:-false} reflections:=$${SHADOWS_AND_REFLECTIONS:-false}
             $${CONFIG_FILE:+config_file:=/scene/$$CONFIG_FILE}"
+
+  # A client in Python that moves the joints of a robot around their positions, through its topics. It waits for the
+  # driver, which can be in another service, or outside Docker. CLIENT_ROBOT_NAME is the name of the robot, e.g.:
+  #   CLIENT_ROBOT_NAME=z1 docker compose up z1 client
+  # The program is run without ros2 run, which would not pass the SIGINT of docker stop to it.
+  client:
+    image: sas_robot_driver_mujoco_jazzy
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    environment:
+      FASTDDS_BUILTIN_TRANSPORTS: UDPv4  # as the driver
+    network_mode: "host"
+    command: /bin/bash -c "
+            exec $$(ros2 pkg prefix sas_robot_driver_mujoco)/lib/sas_robot_driver_mujoco/joint_interface_example.py
+            --ros-args -p robot_name:=${CLIENT_ROBOT_NAME:-ur3e}"

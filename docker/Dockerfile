@@ -80,6 +80,10 @@ RUN cd ~/git/ && \
     ldconfig
 
 ########################################################################################################
+# The Python bindings of the core of SAS, for the client in Python: the sas_core of the updated packages uses them
+RUN python3 -m pip install --break-system-packages --no-cache-dir marinholab-sas-core
+
+########################################################################################################
 # The ROS 2 workspace, with this package
 WORKDIR /app
 RUN mkdir -p /app/ros2_ws/src

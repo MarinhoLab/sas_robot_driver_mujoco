@@ -49,13 +49,23 @@ docker compose exec ur3e bash -c "ros2 topic echo /ur3e/get/joint_states"
 For the other services: `z1` with `/z1/get/joint_states`, and `scene` with `/<ROBOT_NAME>/get/joint_states` (by default,
 `/umirobot/get/joint_states`).
 
+The `client` service moves the robot with a SAS client in Python (see [below](#a-client-in-python)):
+
+```shell
+docker compose up --build ur3e client   # with SIMULATOR_RUNTIME=nvidia before it for the GPU, as above
+```
+
+`CLIENT_ROBOT_NAME` chooses another robot, e.g., `CLIENT_ROBOT_NAME=z1 docker compose up z1 client`, or
+`CLIENT_ROBOT_NAME=umirobot docker compose up scene client`. The client can also be started and stopped on its own while
+the driver runs (`docker compose up client`).
+
 ### macOS (Apple silicon)
 
 With Docker Desktop, use [`docker/compose.macos.yaml`](docker/compose.macos.yaml), which has the same services:
 
 ```shell
 cd docker
-docker compose -f compose.macos.yaml up --build ur3e   # or z1, or scene
+docker compose -f compose.macos.yaml up --build ur3e   # or z1, or scene, and client to move it
 ```
 
 and open the window at <http://localhost:6080/vnc.html?autoconnect=true&resize=scale>. XQuartz is not needed. The window is
@@ -209,6 +219,26 @@ ros2 topic pub --once /umirobot/set/target_joint_positions std_msgs/msg/Float64M
 
 Its joints follow the DH parameters of the UMIRobot (see its [README](models/umirobot/README.md)), so the kinematics
 used with the real robot apply to the simulation.
+
+## A client in Python
+
+[`scripts/joint_interface_example.py`](scripts/joint_interface_example.py) moves all the joints of a robot around the
+positions where it finds them, with a `RobotDriverClient` of SAS. The same code works with a real robot that has a SAS
+driver, so try it here first. With the driver running:
+
+```shell
+ros2 run sas_robot_driver_mujoco joint_interface_example.py --ros-args -p robot_name:=ur3e
+```
+
+| Parameter | Default | |
+|---|---|---|
+| `robot_name` | `ur3e` | The name of the node of the driver, which is the prefix of its topics |
+| `amplitude` | `15.0` | Amplitude of the motion of each joint, in degrees (within its limits) |
+| `period` | `6.0` | Period of the motion, in seconds |
+
+It needs the Python bindings of SAS (`pip install marinholab-sas-core`), which the Docker image has. It is based on the
+[example](https://github.com/MarinhoLab/sas_ur_control_template/blob/main/scripts/joint_interface_example.py) of
+sas_ur_control_template, by Murilo M. Marinho.
 
 ## Launch arguments
 

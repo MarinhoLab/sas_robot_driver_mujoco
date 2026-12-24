@@ -114,6 +114,12 @@ install(DIRECTORY
     models
     DESTINATION share/${PROJECT_NAME}/
 )
+
+# The example of a client in Python (ros2 run sas_robot_driver_mujoco joint_interface_example.py)
+install(PROGRAMS
+    scripts/joint_interface_example.py
+    DESTINATION lib/${PROJECT_NAME}
+)
 # ^^^^^^^^^^^^^^^^^^^^^^^^^^ #
 # Launch/Config/Models [END]  #
 ##############################
