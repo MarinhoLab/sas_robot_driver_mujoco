@@ -171,8 +171,7 @@ void RobotDriverMujoco::connect()
     mi_ = std::make_unique<DQ_MujocoInterface>(configuration_.headless ? DQ_MujocoInterface::RENDERING::HEADLESS
                                                                        : DQ_MujocoInterface::RENDERING::WINDOW,
                                                "", configuration_.window_width, configuration_.window_height);
-    if (configuration_.gui)
-        mi_->set_gui_enabled(true);
+    mi_->set_gui_enabled(configuration_.gui);  // the interface shows it by default
     // Before the model, so that the window opens with them
     mi_->set_shadows_enabled(configuration_.shadows);
     mi_->set_reflections_enabled(configuration_.reflections);

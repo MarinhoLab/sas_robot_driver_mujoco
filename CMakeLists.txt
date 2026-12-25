@@ -17,7 +17,7 @@ find_package(sas_common REQUIRED)
 find_package(sas_robot_driver REQUIRED)
 # https://github.com/juanjqo/cpp-interface-mujoco (not a ROS package: install it first). If it is not
 # installed in a system path, add its prefix to CMAKE_PREFIX_PATH.
-find_package(dqrobotics-interface-mujoco 1.4.1 REQUIRED)
+find_package(dqrobotics-interface-mujoco 1.7.1 REQUIRED)
 
 ####################################
 # CPP Shared Library Block [BEGIN] #

@@ -1,4 +1,4 @@
-![Static Badge](https://img.shields.io/badge/status-experimental-critical)![Static Badge](https://img.shields.io/badge/Written_in-C%2B%2B17-blue)![Static Badge](https://img.shields.io/badge/ROS_2-Jazzy-blue)![Static Badge](https://img.shields.io/badge/MuJoCo-3.16-orange)[![cpp-interface-mujoco](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2FMarinhoLab%2Fsas_robot_driver_mujoco%2Fmain%2FCMakeLists.txt&search=find_package%5C%28dqrobotics-interface-mujoco%20%28%5B0-9.%5D%2B%29&replace=%241&label=cpp-interface-mujoco&color=blue)](https://github.com/juanjqo/cpp-interface-mujoco)
+![Static Badge](https://img.shields.io/badge/status-experimental-critical)![Static Badge](https://img.shields.io/badge/Written_in-C%2B%2B17-blue)![Static Badge](https://img.shields.io/badge/ROS_2-Jazzy-blue)![Static Badge](https://img.shields.io/badge/MuJoCo-4.2-orange)[![cpp-interface-mujoco](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2FMarinhoLab%2Fsas_robot_driver_mujoco%2Fmain%2FCMakeLists.txt&search=find_package%5C%28dqrobotics-interface-mujoco%20%28%5B0-9.%5D%2B%29&replace=%241&label=cpp-interface-mujoco&color=blue)](https://github.com/juanjqo/cpp-interface-mujoco)
 
 ![The UR3e moving in the window of the driver, with the trails of two reference frames](docs/images/ur3e_gui.gif)
 
@@ -39,6 +39,8 @@ The `scene` service runs a scene of the host, set in [`docker/.env`](docker/.env
 package) or in the shell, e.g.,
 `SCENE_DIR=~/my_scenes SCENE_FILE=ur3e_on_a_table.xml ROBOT_NAME=ur3e docker compose up scene`. Ctrl+C (or
 `docker compose down`) stops the driver cleanly.
+
+The screenshots and videos taken from the GUI are saved in `docker/captures` of this repository.
 
 To see the joints of the robot from its running container (in another terminal, also in the folder `docker`):
 
@@ -165,7 +167,7 @@ ros2 service call /ur3e/start_simulation std_srvs/srv/Trigger
 ## Build
 
 Prerequisites: ROS 2 Jazzy, SAS, [DQ Robotics](https://github.com/dqrobotics/cpp), and
-[cpp-interface-mujoco](https://github.com/juanjqo/cpp-interface-mujoco) 1.4.1 (installed; it is not a ROS package). If
+[cpp-interface-mujoco](https://github.com/juanjqo/cpp-interface-mujoco) 1.7.1 (installed; it is not a ROS package). If
 cpp-interface-mujoco is not installed in a system path, add its prefix to `CMAKE_PREFIX_PATH` and `LD_LIBRARY_PATH`.
 
 ```shell

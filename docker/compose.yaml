@@ -43,6 +43,7 @@ x-driver: &driver
   volumes:
     - /tmp/.X11-unix:/tmp/.X11-unix  # x server related
     - ${XAUTHORITY:-~/.Xauthority}:/root/.Xauthority:ro  # x server related
+    - ./captures:/app/captures  # the screenshots and videos of the GUI
   network_mode: "host"
   ipc: "host"
   # No tty (and no stdin_open): with a tty, ros2 launch does not pass the SIGINT of docker stop (or of Ctrl+C on
@@ -77,6 +78,7 @@ services:
     volumes:
       - /tmp/.X11-unix:/tmp/.X11-unix  # x server related
       - ${XAUTHORITY:-~/.Xauthority}:/root/.Xauthority:ro  # x server related
+      - ./captures:/app/captures  # the screenshots and videos of the GUI
       - ${SCENE_DIR:?Set SCENE_DIR to the folder of the scene (see .env)}:/scene:ro
     command: /bin/bash -c "
             ros2 launch sas_robot_driver_mujoco robot_launch.py name:=${ROBOT_NAME:-umirobot}

@@ -1,4 +1,4 @@
-# sas_robot_driver_mujoco on ROS 2 Jazzy, with cpp-interface-mujoco (MuJoCo 3.16) and the models of
+# sas_robot_driver_mujoco on ROS 2 Jazzy, with cpp-interface-mujoco (MuJoCo 4.2) and the models of
 # cpp-interface-mujoco-robots (in /root/git/cpp-interface-mujoco-robots/models).
 #
 # Build it from the root of this repository (or with docker/compose.yaml):
@@ -9,13 +9,14 @@ ENV BASH_ENV="/etc/bash_env"
 
 ########################################################################################################
 # Dependencies of cpp-interface-mujoco: the build tools, GLFW and OpenGL (the window), EGL and Mesa (offscreen
-# rendering of the cameras, also without a display), and DQ Robotics (dqrobotics PPA, configured in the base
-# image). MuJoCo itself is built from source by cpp-interface-mujoco.
+# rendering of the cameras, also without a display), ffmpeg (to record videos of the window), and DQ Robotics
+# (dqrobotics PPA, configured in the base image). MuJoCo itself is built from source by cpp-interface-mujoco.
 RUN apt-get update && \
     apt-get install -y \
         git \
         build-essential \
         cmake \
+        ffmpeg \
         libeigen3-dev \
         libglfw3-dev \
         libgl1-mesa-dev \
