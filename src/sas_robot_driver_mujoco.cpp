@@ -172,7 +172,7 @@ void RobotDriverMujoco::_check_size(const Eigen::VectorXd& v, const std::string&
 /**
  * @brief RobotDriverMujoco::connect loads the scene (and opens its window, unless headless, with the
  *        GUI if gui), and adds the reference frames, at their initial poses, and their trails. The Messages panel of the
- *        GUI has the notice of SAS and the states of the driver.
+ *        GUI has the states of the driver and, after initialize(), the notice of SAS.
  * @throws std::runtime_error If gui is set and cpp-interface-mujoco was built without the GUI
  */
 void RobotDriverMujoco::connect()
@@ -180,7 +180,6 @@ void RobotDriverMujoco::connect()
     mi_ = std::make_unique<DQ_MujocoInterface>(configuration_.headless ? DQ_MujocoInterface::RENDERING::HEADLESS
                                                                        : DQ_MujocoInterface::RENDERING::WINDOW,
                                                "", configuration_.window_width, configuration_.window_height);
-    mi_->log_message(SAS_NOTICE);
     // Only the end of the path, to fit in a line of the panel (e.g., "unitree_z1/scene.xml")
     const std::filesystem::path model(configuration_.model_path);
     mi_->log_message("Connecting: loading " + (model.parent_path().filename()/model.filename()).string());
@@ -247,6 +246,7 @@ void RobotDriverMujoco::initialize()
     mi_->log_message("Initialized: running from " + (configuration_.home_keyframe.empty()
                                                          ? "the initial state"
                                                          : "keyframe \"" + configuration_.home_keyframe + "\""));
+    mi_->log_message(SAS_NOTICE);  // the last one, so that it is seen when the driver starts, also in a small window
 }
 
 /**
