@@ -13,6 +13,7 @@ cpp-interface-mujoco (https://github.com/juanjqo/cpp-interface-mujoco).
 #include <sas_common/sas_simulator_server.hpp>
 #include <algorithm>
 #include <cmath>
+#include <filesystem>
 #include <set>
 #include <stdexcept>
 
@@ -22,6 +23,9 @@ namespace sas
 {
 
 static constexpr double MAX_TRAIL_LENGTH = 1000.0;  // meters
+
+// The notice that the SAS classes print in the terminal (sas::Object), for the Messages panel of the GUI
+static const std::string SAS_NOTICE = "SAS (c) Murilo M. Marinho (murilomarinho.info) 2016-2026 LGPLv3";
 
 /**
  * @brief RobotDriverMujoco::RobotDriverMujoco
@@ -70,13 +74,17 @@ RobotDriverMujoco::RobotDriverMujoco(const std::shared_ptr<rclcpp::Node>& node,
     simulator_server_ = std::make_unique<SimulatorServer>(node, std::string(node->get_name()));
     simulator_server_->set_start_simulation_callback([this]()
     {
-        if (mi_)
-            mi_->start_simulation();
+        if (!mi_)
+            return;
+        mi_->start_simulation();
+        mi_->log_message("Simulation resumed by a simulator client");
     });
     simulator_server_->set_stop_simulation_callback([this]()
     {
-        if (mi_)
-            mi_->stop_simulation();
+        if (!mi_)
+            return;
+        mi_->stop_simulation();
+        mi_->log_message("Simulation paused by a simulator client");
     });
 
     // Run by RobotDriverROS at each iteration of its control loop
@@ -163,7 +171,8 @@ void RobotDriverMujoco::_check_size(const Eigen::VectorXd& v, const std::string&
 
 /**
  * @brief RobotDriverMujoco::connect loads the scene (and opens its window, unless headless, with the
- *        GUI if gui), and adds the reference frames, at their initial poses, and their trails.
+ *        GUI if gui), and adds the reference frames, at their initial poses, and their trails. The Messages panel of the
+ *        GUI has the notice of SAS and the states of the driver.
  * @throws std::runtime_error If gui is set and cpp-interface-mujoco was built without the GUI
  */
 void RobotDriverMujoco::connect()
@@ -171,6 +180,10 @@ void RobotDriverMujoco::connect()
     mi_ = std::make_unique<DQ_MujocoInterface>(configuration_.headless ? DQ_MujocoInterface::RENDERING::HEADLESS
                                                                        : DQ_MujocoInterface::RENDERING::WINDOW,
                                                "", configuration_.window_width, configuration_.window_height);
+    mi_->log_message(SAS_NOTICE);
+    // Only the end of the path, to fit in a line of the panel (e.g., "unitree_z1/scene.xml")
+    const std::filesystem::path model(configuration_.model_path);
+    mi_->log_message("Connecting: loading " + (model.parent_path().filename()/model.filename()).string());
     mi_->set_gui_enabled(configuration_.gui);  // the interface shows it by default
     // Before the model, so that the window opens with them
     mi_->set_shadows_enabled(configuration_.shadows);
@@ -207,6 +220,7 @@ void RobotDriverMujoco::connect()
                                       max_points, min_distance, frame.trail_color, frame.trail_width);
         }
     }
+    mi_->log_message("Connected: robot with " + std::to_string(configuration_.robot_joint_names.size()) + " joints");
 }
 
 /**
@@ -230,6 +244,9 @@ void RobotDriverMujoco::initialize()
     else
         mi_->reset_simulation(configuration_.home_keyframe);
     mi_->start_simulation();
+    mi_->log_message("Initialized: running from " + (configuration_.home_keyframe.empty()
+                                                         ? "the initial state"
+                                                         : "keyframe \"" + configuration_.home_keyframe + "\""));
 }
 
 /**
@@ -237,8 +254,10 @@ void RobotDriverMujoco::initialize()
  */
 void RobotDriverMujoco::deinitialize()
 {
-    if (mi_)
-        mi_->stop_simulation();
+    if (!mi_)
+        return;
+    mi_->stop_simulation();
+    mi_->log_message("Deinitialized: the simulation is stopped");
 }
 
 Eigen::VectorXd RobotDriverMujoco::get_joint_positions()

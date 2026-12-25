@@ -95,6 +95,10 @@ Shutdown uses `sas::ShutdownSignaler` (`sas_core/sas_shutdown_signaler.hpp`): a 
 closing the window of the scene. The window is checked in the control loop callback of `sas::RobotDriver`, which
 `RobotDriverROS` runs at each iteration, in the thread that spins the node; the reference frames are updated there too.
 
+The **Messages** panel of the GUI shows the notice of SAS and the states of the driver (connecting, connected, initialized,
+paused or resumed by a simulator client, and deinitialized), with the warnings of MuJoCo, e.g., that the simulation is
+unstable.
+
 ## Parameters
 
 | Parameter | | |
