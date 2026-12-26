@@ -129,7 +129,7 @@ Install first:
 - [ROS 2 Jazzy](https://docs.ros.org/en/jazzy/Installation.html)
 - [SAS](https://smartarmstack.github.io/)
 - [DQ Robotics](https://github.com/dqrobotics/cpp)
-- [cpp-interface-mujoco](https://github.com/juanjqo/cpp-interface-mujoco/blob/main/docs/installation.md) 1.14.1 or newer. It is not
+- [cpp-interface-mujoco](https://github.com/juanjqo/cpp-interface-mujoco/blob/main/docs/installation.md) 1.14.2 or newer. It is not
   a ROS package. If it is not in a system path, add its prefix to `CMAKE_PREFIX_PATH` and `LD_LIBRARY_PATH`.
 
 Then, build this package in your workspace:
