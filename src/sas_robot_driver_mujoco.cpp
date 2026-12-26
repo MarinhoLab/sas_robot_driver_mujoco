@@ -9,13 +9,17 @@ cpp-interface-mujoco (https://github.com/juanjqo/cpp-interface-mujoco).
 #include <sas_robot_driver_mujoco/sas_robot_driver_mujoco.hpp>
 #include <dqrobotics_extensions/interfaces/mujoco/DQ_MujocoInterface.h>
 #include <dqrobotics_extensions/interfaces/mujoco/DQ_MujocoSceneBuilder.h>
+#include <mujoco/mujoco.h>
 #include <sas_common/sas_object_server.hpp>
 #include <sas_common/sas_simulator_server.hpp>
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
+#include <functional>
+#include <memory>
 #include <set>
 #include <stdexcept>
+#include <utility>
 
 using DQ_robotics_extensions::DQ_MujocoInterface;
 
@@ -26,6 +30,62 @@ static constexpr double MAX_TRAIL_LENGTH = 1000.0;  // meters
 
 // The notice that the SAS classes print in the terminal (sas::Object), for the Messages panel of the GUI
 static const std::string SAS_NOTICE = "SAS (c) Murilo M. Marinho (murilomarinho.info) 2016-2026 LGPLv3";
+
+/**
+ * @brief The material of cpp-interface-mujoco with the name used in the parameters.
+ * @throws std::invalid_argument If there is none
+ */
+static DQ_robotics_extensions::DQ_MujocoSceneBuilder::MATERIAL _material(const std::string& name)
+{
+    using MATERIAL = DQ_robotics_extensions::DQ_MujocoSceneBuilder::MATERIAL;
+    static const std::vector<std::pair<std::string, MATERIAL>> materials = {
+        {"polished_metal", MATERIAL::POLISHED_METAL}, {"brushed_metal", MATERIAL::BRUSHED_METAL},
+        {"metallic_paint", MATERIAL::METALLIC_PAINT}, {"glossy_plastic", MATERIAL::GLOSSY_PLASTIC},
+        {"matte_plastic", MATERIAL::MATTE_PLASTIC},   {"rubber", MATERIAL::RUBBER},
+        {"crystal", MATERIAL::CRYSTAL}};
+    std::string names;
+    for (const auto& [material_name, material] : materials)
+    {
+        if (material_name == name)
+            return material;
+        names += (names.empty() ? "\"" : ", \"") + material_name + "\"";
+    }
+    throw std::invalid_argument("RobotDriverMujoco::The robot_material \"" + name + "\" is not one of " + names + ".");
+}
+
+/**
+ * @brief The names of the bodies of a robot that have geometries: those of its kinematic tree, from its base.
+ * @param model_path The MJCF file of the scene
+ * @param joint_name A joint of the robot
+ */
+static std::vector<std::string> _robot_bodies(const std::string& model_path, const std::string& joint_name)
+{
+    char error[1000] = "";
+    const std::unique_ptr<mjSpec, void(*)(mjSpec*)> spec(mj_parseXML(model_path.c_str(), nullptr, error, sizeof(error)),
+                                                         mj_deleteSpec);
+    if (!spec)
+        throw std::runtime_error("RobotDriverMujoco::Error reading \"" + model_path + "\": " + error);
+    mjsElement* joint = mjs_findElement(spec.get(), mjOBJ_JOINT, joint_name.c_str());
+    if (!joint)
+        throw std::runtime_error("RobotDriverMujoco::There is no joint \"" + joint_name + "\" in the scene.");
+
+    mjsBody* world = mjs_findBody(spec.get(), "world");
+    mjsBody* base = mjs_getParent(joint);
+    for (mjsBody* parent = mjs_getParent(base->element); parent && parent != world; parent = mjs_getParent(base->element))
+        base = parent;
+
+    std::vector<std::string> names;
+    const std::function<void(mjsBody*)> add = [&names, &add](mjsBody* body)
+    {
+        const std::string name = mjs_getString(mjs_getName(body->element));
+        if (!name.empty() && mjs_firstChild(body, mjOBJ_GEOM, 0))  // a body without a name cannot be changed
+            names.push_back(name);
+        for (mjsElement* child = mjs_firstChild(body, mjOBJ_BODY, 0); child; child = mjs_nextChild(body, child, 0))
+            add(mjs_asBody(child));
+    };
+    add(base);
+    return names;
+}
 
 /**
  * @brief RobotDriverMujoco::RobotDriverMujoco
@@ -58,6 +118,12 @@ RobotDriverMujoco::RobotDriverMujoco(const std::shared_ptr<rclcpp::Node>& node,
     if (configuration_.renderer != "classic" && configuration_.renderer != "filament")
         throw std::invalid_argument("RobotDriverMujoco::The renderer must be \"classic\" or \"filament\", not \""
                                     + configuration_.renderer + "\".");
+
+    if (!configuration_.robot_material.empty())
+        _material(configuration_.robot_material);  // throws if it does not exist
+    const Eigen::VectorXd& color = configuration_.robot_color;
+    if (color.size() != 0 && (color.size() != 4 || color.minCoeff() < 0 || color.maxCoeff() > 1))
+        throw std::invalid_argument("RobotDriverMujoco::The robot_color must be [red, green, blue, opacity], from 0.0 to 1.0.");
 
     // A sas::ObjectServer for each reference frame: <node name>/<frame>/get/pose and .../set/pose
     std::set<std::string> names;
@@ -175,8 +241,8 @@ void RobotDriverMujoco::_check_size(const Eigen::VectorXd& v, const std::string&
 
 /**
  * @brief RobotDriverMujoco::connect loads the scene (and opens its window, unless headless, with the
- *        GUI if gui, drawn by the renderer), and adds the assets, and the reference
- *        frames, at their initial poses, and their trails. The Messages panel of the GUI has the states of
+ *        GUI if gui, drawn by the renderer), sets the material and the color of the robot, and adds the assets, and
+ *        the reference frames, at their initial poses, and their trails. The Messages panel of the GUI has the states of
  *        the driver and, after initialize(), the notice of SAS.
  * @throws std::runtime_error If gui is set and cpp-interface-mujoco was built without the GUI
  */
@@ -207,8 +273,21 @@ void RobotDriverMujoco::connect()
     // click.
     const auto& frames = configuration_.reference_frames;
     const auto& assets = configuration_.assets;
-    if (!assets.empty() || std::any_of(frames.begin(), frames.end(), [](const auto& frame) { return frame.draggable; }))
-        mi_->edit_scene([&frames, &assets](DQ_robotics_extensions::DQ_MujocoSceneBuilder& scene) {
+    const std::string& material = configuration_.robot_material;
+    const Eigen::VectorXd& color = configuration_.robot_color;
+    std::vector<std::string> robot_bodies;  // those to change
+    if (!material.empty() || color.size() != 0)
+        robot_bodies = _robot_bodies(configuration_.model_path, configuration_.robot_joint_names.front());
+    if (!robot_bodies.empty() || !assets.empty()
+        || std::any_of(frames.begin(), frames.end(), [](const auto& frame) { return frame.draggable; }))
+        mi_->edit_scene([&](DQ_robotics_extensions::DQ_MujocoSceneBuilder& scene) {
+            for (const auto& body : robot_bodies)
+            {
+                if (!material.empty())
+                    scene.set_material(body, _material(material));
+                if (color.size() != 0)
+                    scene.set_color(body, color);
+            }
             for (const auto& asset : assets)
                 scene.add_asset(asset.name, asset.asset, asset.pose);
             for (const auto& frame : frames)

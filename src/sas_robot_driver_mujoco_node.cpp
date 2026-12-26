@@ -118,6 +118,10 @@ int main(int argc, char** argv)
         sas::get_ros_parameter(node, "model_path", configuration.model_path);
         sas::get_ros_parameter(node, "robot_joint_names", configuration.robot_joint_names);
         sas::get_ros_optional_parameter(node, "home_keyframe", configuration.home_keyframe, std::string(""));
+        sas::get_ros_optional_parameter(node, "robot_material", configuration.robot_material, std::string(""));
+        std::vector<double> robot_color;
+        sas::get_ros_optional_parameter(node, "robot_color", robot_color, std::vector<double>{});
+        configuration.robot_color = sas::std_vector_double_to_vectorxd(robot_color);
         sas::get_ros_optional_parameter(node, "headless", configuration.headless, false);
         sas::get_ros_optional_parameter(node, "gui", configuration.gui, true);
         sas::get_ros_optional_parameter(node, "shadows", configuration.shadows, false);

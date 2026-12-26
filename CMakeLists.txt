@@ -38,8 +38,8 @@ ament_target_dependencies(${PROJECT_NAME} PUBLIC
 
 target_link_libraries(${PROJECT_NAME}
     PUBLIC dqrobotics
-    # Private: the interface is hidden behind a pointer in the header
-    PRIVATE dqrobotics_extensions::interface-mujoco
+    # Private: the interface is hidden behind a pointer in the header. MuJoCo is found by cpp-interface-mujoco
+    PRIVATE dqrobotics_extensions::interface-mujoco mujoco::mujoco
 )
 
 target_include_directories(${PROJECT_NAME}
@@ -130,20 +130,20 @@ else()
   message(WARNING "The UMIRobot of cpp-interface-mujoco was not found: scenes/umirobot_laboratory will not work")
 endif()
 
-# The robot of scenes/ur3e_warehouse is that of cpp-interface-mujoco-robots, which is optional: its folder models is given by
-# the environment variable MUJOCO_ROBOTS_MODELS when this package is built
-find_path(UR3E_DIR ur3e.xml
-    HINTS
-    ENV MUJOCO_ROBOTS_MODELS
-    PATH_SUFFIXES universal_robots_ur3e
-)
-if(UR3E_DIR)
-  get_filename_component(UR3E_REAL_DIR ${UR3E_DIR} REALPATH)
-  install(CODE "file(CREATE_LINK \"${UR3E_REAL_DIR}\"
-      \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/share/${PROJECT_NAME}/scenes/ur3e_warehouse/ur3e\" SYMBOLIC)")
-else()
-  message(STATUS "MUJOCO_ROBOTS_MODELS has no UR3e: scenes/ur3e_warehouse will not work")
-endif()
+# The robots of scenes/ur3e_warehouse and scenes/z1_laboratory are those of cpp-interface-mujoco-robots, which is optional: its
+# folder models is given by the environment variable MUJOCO_ROBOTS_MODELS when this package is built
+function(link_optional_robot robot model_folder scene)
+  find_path(${robot}_DIR ${robot}.xml HINTS ENV MUJOCO_ROBOTS_MODELS PATH_SUFFIXES ${model_folder})
+  if(${robot}_DIR)
+    get_filename_component(real_dir ${${robot}_DIR} REALPATH)
+    install(CODE "file(CREATE_LINK \"${real_dir}\"
+        \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/share/${PROJECT_NAME}/scenes/${scene}/${robot}\" SYMBOLIC)")
+  else()
+    message(STATUS "MUJOCO_ROBOTS_MODELS has no ${robot}: scenes/${scene} will not work")
+  endif()
+endfunction()
+link_optional_robot(ur3e universal_robots_ur3e ur3e_warehouse)
+link_optional_robot(z1 unitree_z1 z1_laboratory)
 
 # The example of a client in Python (ros2 run sas_robot_driver_mujoco joint_interface_example.py)
 install(PROGRAMS

@@ -1,0 +1,64 @@
+# The Unitree Z1 (without its gripper) on a table, in a laboratory, with realistic images. The robot is in a basic scene:
+#   scenes/z1_laboratory/scene.xml
+# The scene is given to the launch file (model_path:=<scene.xml>), or by the z1 service of docker/compose.yaml, with a GPU. The
+# robot is as in z1.yaml: at the origin, with the same reference frames. The names of its joints have the prefix that it has in
+# the scene, arm_.
+/**:
+  ros__parameters:
+    robot_joint_names: ["arm_joint1", "arm_joint2", "arm_joint3", "arm_joint4", "arm_joint5", "arm_joint6"]
+    home_keyframe: "arm_home"
+    joint_limits_min: [-150.0, 0.0, -165.0, -87.0, -77.0, -160.0]  # degrees, the joint ranges of the model
+    joint_limits_max: [150.0, 170.0, 0.0, 87.0, 77.0, 160.0]
+    thread_sampling_time_sec: 0.002  # 500 Hz
+    headless: false
+    gui: false       # the GUI of the window (the launch argument gui:=true overrides it)
+    window_width: 1920   # screen coordinates
+    window_height: 1080
+
+    renderer: "filament"  # of the window: "classic" (default), or "filament", for realistic images (fast with a GPU)
+    shadows: true         # optional (default false)
+    reflections: true     # optional (default false)
+    robot_material: "brushed_metal"       # optional: what the robot looks made of (default: the materials of its model)
+    robot_color: [0.62, 0.62, 0.63, 1.0]  # optional: red, green, blue, opacity (default: the colors of its model)
+
+    # Assets of cpp-interface-mujoco, added to the scene (see its docs/scene_builder.md). The top of the table is at z = 0
+    asset_names: ["laboratory", "table", "shelf", "stool", "beaker", "flask"]  # their names in the scene
+    assets:
+      laboratory:
+        asset: "environment_laboratory"  # a room, with its floor and its lights
+        pose: [0.3, -1.2, -0.74, 1.0, 0.0, 0.0, 0.0]  # x, y, z, qw, qx, qy, qz of the center of its base
+      table:
+        pose: [0.3, 0.0, -0.74, 1.0, 0.0, 0.0, 0.0]
+      shelf:
+        pose: [-0.5, 1.55, -0.74, 1.0, 0.0, 0.0, 0.0]
+      stool:
+        pose: [0.55, 0.75, -0.74, 1.0, 0.0, 0.0, 0.0]
+      beaker:  # of glass, with a liquid. It can be moved, as the flask and the stool
+        pose: [0.42, -0.14, 0.0, 1.0, 0.0, 0.0, 0.0]
+      flask:
+        pose: [0.5, 0.1, 0.0, 1.0, 0.0, 0.0, 0.0]
+
+    # Reference frames, drawn in the scene (no physics), each with a sas::ObjectServer:
+    # /<node name>/<frame>/get/pose (published every reference_frames_publish_period) and
+    # /<node name>/<frame>/set/pose (moves the frame). Remove reference_frame_names to have none.
+    # Both start at the pose of the end effector at home (the flange, pointing forward).
+    reference_frame_names: ["x_desired", "x"]
+    reference_frames_publish_period: 0.01  # seconds (100 Hz)
+    reference_frames:
+      x_desired:  # e.g., the desired pose of the end effector
+        initial_pose: [0.1399, 0.0, 0.291, 0.7071, 0.0, 0.7071, 0.0]  # x, y, z, qw, qx, qy, qz (in the world)
+        axis_length: 0.1   # optional, meters (default 0.1)
+        axis_width: 0.005  # optional, meters (default 0.005)
+        opacity: 0.5       # optional, from 0 to 1 (default 1)
+        show_label: true   # optional (default true)
+        draggable: true    # optional, an orange handle to drag it in the GUI (default false)
+        trail: true        # optional, draw the line that the frame leaves as it moves (default false)
+        trail_length: 1.0  # optional, meters: the last part of the motion (default 1.0)
+        trail_color: [1.0, 0.5, 0.0, 1.0]  # optional, red, green, blue, opacity, from 0.0 to 1.0 (default: this orange)
+        trail_width: 3.0   # optional, pixels (default 3.0)
+      x:  # e.g., the pose of the end effector
+        initial_pose: [0.1399, 0.0, 0.291, 0.7071, 0.0, 0.7071, 0.0]
+        draggable: false   # moved only by its set/pose topic (e.g., a controller that computes it)
+        trail: true
+        trail_color: [0.0, 0.8, 1.0, 1.0]  # light blue
+        opacity: 1.0

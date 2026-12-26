@@ -54,9 +54,12 @@ CLIENT=true docker compose up --build umirobot
 
 **3.** To stop it, press Ctrl+C or close the window.
 
-The same commands start a UR3e, with `ur3e` in place of `umirobot`. With the GPU, it is in a warehouse:
+The same commands start a UR3e or a Unitree Z1, with `ur3e` or `z1` in place of `umirobot`. With the GPU, they are in these
+scenes:
 
-![The UR3e on a workbench, in a warehouse, moved by a client in Python](docs/images/ur3e_warehouse.gif)
+| `ur3e` | `z1` |
+|:---:|:---:|
+| ![The UR3e on a workbench, in a warehouse, moved by a client in Python](docs/images/ur3e_warehouse.gif) | ![The Unitree Z1 on a table, in a laboratory, moved by a client in Python](docs/images/z1_laboratory.gif) |
 
 To move the robot yourself, start it without `CLIENT=true`, and send it the positions of its joints, in radians, from another
 terminal (in the same folder):
@@ -77,7 +80,7 @@ docker compose exec umirobot bash -c "ros2 topic echo /umirobot/get/joint_states
 |---|---|
 | `umirobot` | The UMIRobot. With the GPU, in a laboratory, with realistic images |
 | `ur3e` | A UR3e. With the GPU, in a warehouse, with realistic images |
-| `z1` | A Unitree Z1, without its gripper |
+| `z1` | A Unitree Z1, without its gripper. With the GPU, in a laboratory, with realistic images |
 | `scene` | Your own scene (see below) |
 | `client` | Only the client, to start it and stop it while a robot is running |
 
@@ -176,8 +179,8 @@ ros2 launch sas_robot_driver_mujoco robot_launch.py name:=ur3e model_path:=$HOME
 ros2 launch sas_robot_driver_mujoco robot_launch.py name:=z1 model_path:=$HOME/cpp-interface-mujoco-robots/models/unitree_z1/scene.xml
 ```
 
-**UR3e in a warehouse**, with realistic images ([`config/ur3e_warehouse.yaml`](config/ur3e_warehouse.yaml)). When this package is
-built, `MUJOCO_ROBOTS_MODELS` must be the folder of the models of cpp-interface-mujoco-robots:
+**UR3e in a warehouse, and Z1 in a laboratory**, with realistic images
+([`config/ur3e_warehouse.yaml`](config/ur3e_warehouse.yaml) and [`config/z1_laboratory.yaml`](config/z1_laboratory.yaml)). When this package is built, `MUJOCO_ROBOTS_MODELS` must be the folder of the models of cpp-interface-mujoco-robots:
 
 ```shell
 export MUJOCO_ROBOTS_MODELS=$HOME/cpp-interface-mujoco-robots/models
@@ -188,6 +191,11 @@ source install/setup.bash
 ```shell
 SHARE=$(ros2 pkg prefix --share sas_robot_driver_mujoco)
 ros2 launch sas_robot_driver_mujoco robot_launch.py name:=ur3e config_file:=$SHARE/config/ur3e_warehouse.yaml model_path:=$SHARE/scenes/ur3e_warehouse/scene.xml
+```
+
+```shell
+SHARE=$(ros2 pkg prefix --share sas_robot_driver_mujoco)
+ros2 launch sas_robot_driver_mujoco robot_launch.py name:=z1 config_file:=$SHARE/config/z1_laboratory.yaml model_path:=$SHARE/scenes/z1_laboratory/scene.xml
 ```
 
 ### Launch arguments
@@ -260,7 +268,8 @@ simulation needs: the robots, the objects, the materials, the lights and the poi
 ros2 launch sas_robot_driver_mujoco robot_launch.py name:=my_robot model_path:=<scene.xml> config_file:=<my_robot.yaml>
 ```
 
-`renderer: "filament"`, in the parameters, draws the scene with realistic images.
+`renderer: "filament"`, in the parameters, draws the scene with realistic images. `robot_material` and `robot_color` change the look of
+the robot without changing its model, e.g., the Z1 of [`config/z1_laboratory.yaml`](config/z1_laboratory.yaml), of brushed metal.
 
 ![The UMIRobot on a table, in a laboratory, drawn with Filament](docs/images/umirobot_laboratory.jpg)
 
@@ -295,6 +304,8 @@ They are in the file given by `config_file`. `model_path`, `headless` and `gui` 
 | `headless` | optional (`false`) | Run without a window |
 | `gui` | optional (`true`) | Show the GUI of the window |
 | `renderer` | optional (`"classic"`) | The renderer of the window: `"classic"` (the one of MuJoCo), or `"filament"`, for realistic images, which needs a GPU to be fast. If [Filament](https://github.com/juanjqo/cpp-interface-mujoco/blob/main/docs/installation.md#realistic-images-filament) is not available, the classic one is used, and the *Messages* panel says so |
+| `robot_material` | optional (`""`: those of the model) | What the robot looks made of, with the renderer `"filament"`: `"polished_metal"`, `"brushed_metal"`, `"metallic_paint"`, `"glossy_plastic"`, `"matte_plastic"`, `"rubber"` or `"crystal"` (transparent). It is for all its links, which keep their colors |
+| `robot_color` | optional (those of the model) | `[red, green, blue, opacity]`, from `0.0` to `1.0`: one color for all the links of the robot |
 | `shadows`, `reflections` | optional (`false`) | Draw them in the window (faster without them if there is no GPU) |
 | `window_width`, `window_height` | optional (`1280`, `920`) | Size of the window, in screen coordinates |
 | `asset_names` | optional (none) | [Assets](#assets-of-cpp-interface-mujoco) added to the scene |

@@ -1,0 +1,27 @@
+<!--
+  SPDX-License-Identifier: LGPL-3.0-or-later
+  Copyright (C) 2026 Juan Jose Quiroz Omana
+
+  The Unitree Z1 (without its gripper) on a table, in a laboratory. The robot is at the origin, on the table. Everything else is
+  made of assets of cpp-interface-mujoco, which are added by the parameters asset_names and assets (config/z1_laboratory.yaml).
+  See scenes/umirobot_laboratory/scene.xml for a similar scene with more comments.
+-->
+<mujoco model="Z1 in a laboratory">
+  <option integrator="implicitfast"/>  <!-- as the model of the robot -->
+
+  <!-- The first point of view of the window -->
+  <statistic center="0.12 0 0.2" extent="0.9"/>
+  <visual>
+    <global azimuth="125" elevation="-14"/>
+  </visual>
+
+  <asset>
+    <!-- The robot of cpp-interface-mujoco-robots: in the installed folder, z1 is a link to its folder -->
+    <model name="z1" file="z1/z1.xml"/>
+  </asset>
+
+  <worldbody>
+    <!-- All the names of the robot have the prefix (arm_joint1, arm_home...) -->
+    <attach model="z1" body="link00" prefix="arm_"/>
+  </worldbody>
+</mujoco>

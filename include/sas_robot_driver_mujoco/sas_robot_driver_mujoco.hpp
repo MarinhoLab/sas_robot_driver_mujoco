@@ -69,6 +69,9 @@ struct RobotDriverMujocoConfiguration
 {
     std::string model_path;                                ///< MJCF file of the scene.
     std::vector<std::string> robot_joint_names;            ///< Joints of the robot, in the order of q.
+    std::string robot_material;                            ///< What the robot looks made of in the realistic images, e.g.,
+                                                           ///< "brushed_metal" ("": the materials of the model).
+    Eigen::VectorXd robot_color;                           ///< Red, green, blue, opacity (empty: those of the model).
     std::string home_keyframe;                             ///< Keyframe to start from ("": the initial state of the model).
     bool headless = false;                                 ///< Without a window (e.g., in a container or a CI).
     bool gui = false;                                      ///< The GUI of the window (no effect when headless).
