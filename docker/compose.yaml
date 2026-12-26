@@ -1,7 +1,8 @@
 # sas_robot_driver_mujoco in a container, with the image of docker/Dockerfile.
 #   ur3e:  a UR3e (config/ur3e.yaml), with the window of the scene.
 #   z1:    a Unitree Z1 (config/z1.yaml), with the window of the scene.
-#   scene: any scene of the host (an MJCF file in SCENE_DIR, see .env), e.g., the UMIRobot of models/umirobot.
+#   umirobot: the UMIRobot (config/umirobot.yaml), with the window of the scene.
+#   scene: any scene of the host (an MJCF file in SCENE_DIR, see .env).
 #   client: a SAS client in Python (scripts/joint_interface_example.py), which moves the robot of one of the others.
 # All talk through ROS 2 on the host network: the topics are /<name>/... (e.g., ros2 topic echo
 # /ur3e/get/joint_states, from the host or from another container).
@@ -9,7 +10,8 @@
 # From this folder (xhost +local:root if the X server refuses the connection):
 #   docker compose up --build ur3e
 #   docker compose up --build z1
-#   docker compose up --build scene
+#   docker compose up --build umirobot
+#   SCENE_DIR=~/my_scenes docker compose up --build scene
 #   docker compose up --build ur3e client   # the UR3e, moved by the client
 # Without a window (e.g., on a server), add headless:=true to the command of the service, and without the GUI of the
 # window, gui:=false.
@@ -65,10 +67,18 @@ services:
             model_path:=$${MUJOCO_ROBOTS_MODELS}/unitree_z1/scene.xml
             shadows:=$${SHADOWS_AND_REFLECTIONS:-false} reflections:=$${SHADOWS_AND_REFLECTIONS:-false}"
 
+  # Its model is installed with cpp-interface-mujoco
+  umirobot:
+    <<: *driver
+    command: /bin/bash -c "
+            ros2 launch sas_robot_driver_mujoco robot_launch.py name:=umirobot
+            model_path:=/usr/local/share/dqrobotics-interface-mujoco/models/umirobot/scene.xml
+            shadows:=$${SHADOWS_AND_REFLECTIONS:-false} reflections:=$${SHADOWS_AND_REFLECTIONS:-false}"
+
   # A scene of the host: SCENE_DIR (the folder of the scene, with the files it includes and its meshes) is mounted on
   # /scene, and the driver loads /scene/SCENE_FILE. The robot is named ROBOT_NAME, which is the prefix of the topics and
   # chooses its parameters (config/<ROBOT_NAME>.yaml of the package: ur3e, z1 or umirobot), unless CONFIG_FILE (a YAML
-  # file in SCENE_DIR) is given. Set them in .env (the UMIRobot of models/umirobot, by default), or in the shell, e.g.:
+  # file in SCENE_DIR) is given. Set them in .env, or in the shell, e.g.:
   #   SCENE_DIR=~/my_scenes SCENE_FILE=ur3e_on_a_table.xml ROBOT_NAME=ur3e docker compose up scene
   scene:
     <<: *driver
@@ -79,9 +89,11 @@ services:
       - /tmp/.X11-unix:/tmp/.X11-unix  # x server related
       - ${XAUTHORITY:-~/.Xauthority}:/root/.Xauthority:ro  # x server related
       - ./captures:/app/captures  # the screenshots and videos of the GUI
-      - ${SCENE_DIR:?Set SCENE_DIR to the folder of the scene (see .env)}:/scene:ro
+      - ${SCENE_DIR:-/dev/null}:/scene:ro
     command: /bin/bash -c "
-            ros2 launch sas_robot_driver_mujoco robot_launch.py name:=${ROBOT_NAME:-umirobot}
+            test -f /scene/${SCENE_FILE:-scene.xml} ||
+            { echo 'Set SCENE_DIR to the folder of the scene, and SCENE_FILE (see docker/.env)'; exit 1; };
+            ros2 launch sas_robot_driver_mujoco robot_launch.py name:=${ROBOT_NAME:-ur3e}
             model_path:=/scene/${SCENE_FILE:-scene.xml}
             shadows:=$${SHADOWS_AND_REFLECTIONS:-false} reflections:=$${SHADOWS_AND_REFLECTIONS:-false}
             $${CONFIG_FILE:+config_file:=/scene/$$CONFIG_FILE}"

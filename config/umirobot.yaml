@@ -1,6 +1,6 @@
-# The UMIRobot (https://mmmarinho.github.io/UMIRobot/) in a MuJoCo scene: the scene of this package,
-#   <sas_robot_driver_mujoco>/models/umirobot/scene.xml
-# The scene is given to the launch file (model_path:=<scene.xml>), or by the scene service of docker/compose.yaml.
+# The UMIRobot (https://mmmarinho.github.io/UMIRobot/) in a MuJoCo scene: that of cpp-interface-mujoco, installed with it,
+#   /usr/local/share/dqrobotics-interface-mujoco/models/umirobot/scene.xml
+# The scene is given to the launch file (model_path:=<scene.xml>), or by the umirobot service of docker/compose.yaml.
 /**:
   ros__parameters:
     robot_joint_names: ["UMIRobot_joint_1", "UMIRobot_joint_2", "UMIRobot_joint_3", "UMIRobot_joint_4", "UMIRobot_joint_5"]

@@ -24,7 +24,7 @@ Without a GPU (the window is drawn in software):
 ```shell
 cd docker
 xhost +local:root   # if the X server refuses the connection
-docker compose up --build ur3e   # or z1, or scene
+docker compose up --build ur3e   # or z1, umirobot or scene
 ```
 
 With an NVIDIA GPU and the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/):
@@ -32,11 +32,10 @@ With an NVIDIA GPU and the [NVIDIA Container Toolkit](https://docs.nvidia.com/da
 ```shell
 cd docker
 xhost +local:root   # if the X server refuses the connection
-SIMULATOR_RUNTIME=nvidia docker compose up --build ur3e   # or z1, or scene
+SIMULATOR_RUNTIME=nvidia docker compose up --build ur3e   # or z1, umirobot or scene
 ```
 
-The `scene` service runs a scene of the host, set in [`docker/.env`](docker/.env) (by default, the UMIRobot of this
-package) or in the shell, e.g.,
+The `scene` service runs a scene of the host, set in [`docker/.env`](docker/.env) or in the shell, e.g.,
 `SCENE_DIR=~/my_scenes SCENE_FILE=ur3e_on_a_table.xml ROBOT_NAME=ur3e docker compose up scene`. Ctrl+C (or
 `docker compose down`) stops the driver cleanly.
 
@@ -48,8 +47,8 @@ To see the joints of the robot from its running container (in another terminal, 
 docker compose exec ur3e bash -c "ros2 topic echo /ur3e/get/joint_states"
 ```
 
-For the other services: `z1` with `/z1/get/joint_states`, and `scene` with `/<ROBOT_NAME>/get/joint_states` (by default,
-`/umirobot/get/joint_states`).
+For the other services: `z1` with `/z1/get/joint_states`, `umirobot` with `/umirobot/get/joint_states`, and `scene` with
+`/<ROBOT_NAME>/get/joint_states`.
 
 The `client` service moves the robot with a SAS client in Python (see [below](#a-client-in-python)):
 
@@ -58,7 +57,7 @@ docker compose up --build ur3e client   # with SIMULATOR_RUNTIME=nvidia before i
 ```
 
 `CLIENT_ROBOT_NAME` chooses another robot, e.g., `CLIENT_ROBOT_NAME=z1 docker compose up z1 client`, or
-`CLIENT_ROBOT_NAME=umirobot docker compose up scene client`. The client can also be started and stopped on its own while
+`CLIENT_ROBOT_NAME=umirobot docker compose up umirobot client`. The client can also be started and stopped on its own while
 the driver runs (`docker compose up client`).
 
 ### macOS (Apple silicon)
@@ -171,7 +170,7 @@ ros2 service call /ur3e/start_simulation std_srvs/srv/Trigger
 ## Build
 
 Prerequisites: ROS 2 Jazzy, SAS, [DQ Robotics](https://github.com/dqrobotics/cpp), and
-[cpp-interface-mujoco](https://github.com/juanjqo/cpp-interface-mujoco) 1.12.0 (installed; it is not a ROS package). If
+[cpp-interface-mujoco](https://github.com/juanjqo/cpp-interface-mujoco) 1.13.0 (installed; it is not a ROS package). If
 cpp-interface-mujoco is not installed in a system path, add its prefix to `CMAKE_PREFIX_PATH` and `LD_LIBRARY_PATH`.
 
 ```shell
@@ -219,19 +218,20 @@ ros2 topic echo /z1/get/joint_states
 
 ## Example: the UMIRobot
 
-The [UMIRobot](https://mmmarinho.github.io/UMIRobot/) of Murilo M. Marinho is in this package
-([`models/umirobot`](models/umirobot), installed with it), with its parameters in
+The [UMIRobot](https://mmmarinho.github.io/UMIRobot/) of Murilo M. Marinho is in
+[cpp-interface-mujoco](https://github.com/juanjqo/cpp-interface-mujoco/tree/main/robots/models/umirobot), and is installed
+with it (in `/usr/share` instead of `/usr/local/share` with its Debian package). Its parameters are in
 [`config/umirobot.yaml`](config/umirobot.yaml), chosen by `name:=umirobot`:
 
 ```shell
-ros2 launch sas_robot_driver_mujoco robot_launch.py name:=umirobot model_path:=$(ros2 pkg prefix sas_robot_driver_mujoco)/share/sas_robot_driver_mujoco/models/umirobot/scene.xml
+ros2 launch sas_robot_driver_mujoco robot_launch.py name:=umirobot model_path:=/usr/local/share/dqrobotics-interface-mujoco/models/umirobot/scene.xml
 ```
 
 ```shell
 ros2 topic pub --once /umirobot/set/target_joint_positions std_msgs/msg/Float64MultiArray "data: [0.5, 0.6, -0.6, 0.8, 1.0]"
 ```
 
-Its joints follow the DH parameters of the UMIRobot (see its [README](models/umirobot/README.md)), so the kinematics
+Its joints follow the DH parameters of the UMIRobot (see its [README](https://github.com/juanjqo/cpp-interface-mujoco/blob/main/robots/models/umirobot/README.md)), so the kinematics
 used with the real robot apply to the simulation.
 
 ## A client in Python
@@ -266,6 +266,4 @@ sas_ur_control_template, by Murilo M. Marinho.
 
 ## License
 
-[LGPL-3.0-or-later](LICENSE), which supplements the [GPL-3.0](COPYING), except the model of the UMIRobot
-([`models/umirobot`](models/umirobot)), made from [mmmarinho/umirobot](https://github.com/mmmarinho/umirobot) and under
-its license, the [GPL-3.0-or-later](models/umirobot/LICENSE), included with the permission of Murilo M. Marinho.
+[LGPL-3.0-or-later](LICENSE), which supplements the [GPL-3.0](COPYING).

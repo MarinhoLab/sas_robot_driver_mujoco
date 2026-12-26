@@ -17,7 +17,7 @@ find_package(sas_common REQUIRED)
 find_package(sas_robot_driver REQUIRED)
 # https://github.com/juanjqo/cpp-interface-mujoco (not a ROS package: install it first). If it is not
 # installed in a system path, add its prefix to CMAKE_PREFIX_PATH.
-find_package(dqrobotics-interface-mujoco 1.12.0 REQUIRED)
+find_package(dqrobotics-interface-mujoco 1.13.0 REQUIRED)
 
 ####################################
 # CPP Shared Library Block [BEGIN] #
@@ -105,13 +105,11 @@ unset(RCLCPP_LOCAL_BINARY_NAME)
 ##########################
 
 ################################
-# Launch/Config/Models [BEGIN]  #
+# Launch/Config [BEGIN]         #
 # vvvvvvvvvvvvvvvvvvvvvvvvvvvv #
-# The models (e.g., models/umirobot/scene.xml), with their licenses
 install(DIRECTORY
     launch
     config
-    models
     DESTINATION share/${PROJECT_NAME}/
 )
 
@@ -121,7 +119,7 @@ install(PROGRAMS
     DESTINATION lib/${PROJECT_NAME}
 )
 # ^^^^^^^^^^^^^^^^^^^^^^^^^^ #
-# Launch/Config/Models [END]  #
+# Launch/Config [END]         #
 ##############################
 
 if(BUILD_TESTING)
