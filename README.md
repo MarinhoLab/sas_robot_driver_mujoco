@@ -35,6 +35,8 @@ xhost +local:root   # if the X server refuses the connection
 SIMULATOR_RUNTIME=nvidia docker compose up --build ur3e   # or z1, umirobot or scene
 ```
 
+With the GPU, `umirobot` is [in a laboratory](#the-umirobot-in-a-laboratory), in the realistic view.
+
 The `scene` service runs a scene of the host, set in [`docker/.env`](docker/.env) or in the shell, e.g.,
 `SCENE_DIR=~/my_scenes SCENE_FILE=ur3e_on_a_table.xml ROBOT_NAME=ur3e docker compose up scene`. Ctrl+C (or
 `docker compose down`) stops the driver cleanly.
@@ -83,7 +85,7 @@ docker compose -f compose.macos.yaml exec ur3e bash -c "ros2 topic echo /ur3e/ge
 
 | RobotDriver | MuJoCo |
 |---|---|
-| `connect()` | Loads the scene (`model_path`), opens its window (unless `headless`; with the GUI if `gui`), and adds the reference frames |
+| `connect()` | Loads the scene (`model_path`), opens its window (unless `headless`; with the GUI if `gui`), and adds the assets and the reference frames |
 | `initialize()` | Resets the scene (to `home_keyframe`, if given) and starts the simulation in real time |
 | `get_joint_positions()`, `get_joint_velocities()`, `get_joint_torques()` | The state of the joints `robot_joint_names` |
 | `set_target_joint_positions()`, `set_target_joint_velocities()`, `set_target_joint_torques()` | The commands of the actuators of those joints, which must be of the kind of the command (position actuators, velocity actuators, motors) |
@@ -109,11 +111,34 @@ unstable.
 | `home_keyframe` | optional (`""`) | Keyframe to start from (`""`: the initial state of the model) |
 | `headless` | optional (`false`) | Run without a window |
 | `gui` | optional (`true`) | Show the GUI of the window |
+| `shadows`, `reflections` | optional (`false`) | Draw them in the window (faster without them if there is no GPU) |
+| `realistic` | optional (`false`) | Draw the window with [Filament](https://github.com/juanjqo/cpp-interface-mujoco/blob/main/docs/installation.md#realistic-images-filament), if it is available; otherwise, the normal view is used, and the *Messages* panel says so. It needs a GPU to be fast |
 | `window_width`, `window_height` | optional (`1280`, `920`) | Size of the window, in screen coordinates |
+| `camera_view` | optional (that of the scene) | Initial point of view of the window, `[x, y, z, distance, azimuth, elevation]`: the point that it looks at, the distance in meters, and the angles in degrees |
+| `asset_names` | optional (none) | Assets added to the scene (see below) |
 | `reference_frame_names` | optional (none) | The reference frames (see below) |
 | `reference_frames_publish_period` | optional (`0.01`) | Period of the `get/pose` topics of the reference frames, in seconds |
 
 The node name is the prefix of the topics (e.g., `/ur3e/get/joint_states`).
+
+## Assets
+
+The scene of `model_path` can be completed with the [assets](https://github.com/juanjqo/cpp-interface-mujoco/blob/main/docs/scene_builder.md)
+of cpp-interface-mujoco, such as furniture or a whole environment, without editing it:
+
+```yaml
+asset_names: ["laboratory", "chair"]  # their names in the scene
+assets:
+  laboratory:
+    asset: "environment_laboratory"   # the name of the asset (default: the name in the scene)
+    pose: [0.6, -0.3, -0.74, 1.0, 0.0, 0.0, 0.0]  # x, y, z, qw, qx, qy, qz of the center of its base (default: the origin)
+  chair:
+    pose: [-0.2, 0.72, -0.74, 1.0, 0.0, 0.0, 0.0]
+```
+
+An environment has its own floor and lights, so give the robot alone in `model_path` (e.g., `umirobot.xml` instead of
+`scene.xml`). With assets, the frames of the sites are hidden, since MuJoCo draws them with the size of the scene; they can
+be shown in the GUI (*Frames*, in the *Visualization* panel).
 
 ## Reference frames
 
@@ -170,7 +195,7 @@ ros2 service call /ur3e/start_simulation std_srvs/srv/Trigger
 ## Build
 
 Prerequisites: ROS 2 Jazzy, SAS, [DQ Robotics](https://github.com/dqrobotics/cpp), and
-[cpp-interface-mujoco](https://github.com/juanjqo/cpp-interface-mujoco) 1.13.0 (installed; it is not a ROS package). If
+[cpp-interface-mujoco](https://github.com/juanjqo/cpp-interface-mujoco) 1.14.0 (installed; it is not a ROS package). If
 cpp-interface-mujoco is not installed in a system path, add its prefix to `CMAKE_PREFIX_PATH` and `LD_LIBRARY_PATH`.
 
 ```shell
@@ -234,6 +259,23 @@ ros2 topic pub --once /umirobot/set/target_joint_positions std_msgs/msg/Float64M
 Its joints follow the DH parameters of the UMIRobot (see its [README](https://github.com/juanjqo/cpp-interface-mujoco/blob/main/robots/models/umirobot/README.md)), so the kinematics
 used with the real robot apply to the simulation.
 
+### The UMIRobot in a laboratory
+
+![The UMIRobot on a table, in a laboratory, in the realistic view of the window](docs/images/umirobot_laboratory.jpg)
+
+[`config/umirobot_laboratory.yaml`](config/umirobot_laboratory.yaml) places the robot on a table, in the laboratory of
+cpp-interface-mujoco. It is made for the realistic view:
+
+```shell
+ros2 launch sas_robot_driver_mujoco robot_launch.py name:=umirobot \
+    config_file:=$(ros2 pkg prefix --share sas_robot_driver_mujoco)/config/umirobot_laboratory.yaml \
+    model_path:=/usr/local/share/dqrobotics-interface-mujoco/models/umirobot/umirobot.xml \
+    realistic:=true shadows:=true reflections:=true
+```
+
+The base of the robot is still at the origin (the floor is at z = -0.74 m), so its kinematics and the poses of its reference
+frames are the same as in the other scene.
+
 ## A client in Python
 
 [`scripts/joint_interface_example.py`](scripts/joint_interface_example.py) moves all the joints of a robot around the
@@ -263,6 +305,8 @@ sas_ur_control_template, by Murilo M. Marinho.
 | `config_file` | `config/<name>.yaml` of this package | The parameters of the robot (e.g., `config/ur3e.yaml`, `config/z1.yaml`) |
 | `headless` | `false` | Run without a window |
 | `gui` | `true` | Show the GUI of the window |
+| `shadows`, `reflections` | `false` | Draw them in the window |
+| `realistic` | `false` | Draw the window with Filament, if it is available |
 
 ## License
 

@@ -9,6 +9,7 @@ cpp-interface-mujoco (https://github.com/juanjqo/cpp-interface-mujoco).
 #pragma once
 #include <chrono>
 #include <memory>
+#include <optional>
 #include <string>
 #include <tuple>
 #include <vector>
@@ -52,6 +53,28 @@ struct RobotDriverMujocoReferenceFrame
 };
 
 /**
+ * @brief An asset of cpp-interface-mujoco added to the scene: furniture, a floor, or an environment (see
+ *        DQ_MujocoSceneBuilder::add_asset()).
+ */
+struct RobotDriverMujocoAsset
+{
+    std::string name;                                  ///< Its name in the scene.
+    std::string asset;                                 ///< E.g., "table" or "environment_laboratory".
+    DQ_robotics::DQ pose = DQ_robotics::DQ(1);         ///< Pose of the center of its base in the world.
+};
+
+/**
+ * @brief The initial point of view of the window.
+ */
+struct RobotDriverMujocoCameraView
+{
+    Eigen::Vector3d target = Eigen::Vector3d::Zero();  ///< The point that it looks at, in the world.
+    double distance = 1.0;                             ///< From the target, in meters.
+    double azimuth = 90.0;                             ///< In degrees.
+    double elevation = -45.0;                          ///< In degrees (negative: from above).
+};
+
+/**
  * @brief Configuration of RobotDriverMujoco.
  */
 struct RobotDriverMujocoConfiguration
@@ -63,9 +86,12 @@ struct RobotDriverMujocoConfiguration
     bool gui = false;                                      ///< The GUI of the window (no effect when headless).
     bool shadows = false;                                  ///< Shadows in the window (off: faster without a GPU).
     bool reflections = false;                              ///< Reflections in the window (off: faster without a GPU).
+    bool realistic = false;                                ///< Draw the window with Filament, if it is available.
     int window_width = 1280;                               ///< Size of the window, in screen coordinates.
     int window_height = 920;
     std::tuple<Eigen::VectorXd, Eigen::VectorXd> joint_limits;  ///< (q_min, q_max) in radians.
+    std::vector<RobotDriverMujocoAsset> assets;            ///< Added to the scene of model_path.
+    std::optional<RobotDriverMujocoCameraView> camera_view;  ///< By default, that of the scene.
     std::vector<RobotDriverMujocoReferenceFrame> reference_frames;
     double reference_frames_publish_period = 0.01;         ///< Period of get/pose of the frames, in seconds.
 };
@@ -74,7 +100,7 @@ struct RobotDriverMujocoConfiguration
  * @brief RobotDriver for a robot in a MuJoCo scene, simulated in this process with
  *        cpp-interface-mujoco.
  *
- * connect() loads the scene (and adds its reference frames), initialize() resets it (to
+ * connect() loads the scene (and adds its assets and its reference frames), initialize() resets it (to
  * home_keyframe, if any) and starts the simulation in real time, in the threads of
  * DQ_MujocoInterface, and deinitialize() stops it. The joint commands go to the actuators of the
  * joints, which must be of the kind of the command: position actuators for

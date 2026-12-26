@@ -13,6 +13,7 @@ Arguments:
                  true).
     shadows      true to draw shadows in the window (default: false, faster without a GPU).
     reflections  true to draw reflections in the window (default: false, faster without a GPU).
+    realistic    true to draw the window with Filament, if it is available (default: false). It needs a GPU to be fast.
 """
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
@@ -30,6 +31,7 @@ def generate_launch_description():
     gui = LaunchConfiguration('gui')
     shadows = LaunchConfiguration('shadows')
     reflections = LaunchConfiguration('reflections')
+    realistic = LaunchConfiguration('realistic')
 
     return LaunchDescription([
         DeclareLaunchArgument(
@@ -64,6 +66,10 @@ def generate_launch_description():
             'reflections',
             default_value='false'
         ),
+        DeclareLaunchArgument(
+            'realistic',
+            default_value='false'
+        ),
         Node(
             output='screen',
             emulate_tty=True,
@@ -75,6 +81,7 @@ def generate_launch_description():
                          'headless': ParameterValue(headless, value_type=bool),
                          'gui': ParameterValue(gui, value_type=bool),
                          'shadows': ParameterValue(shadows, value_type=bool),
-                         'reflections': ParameterValue(reflections, value_type=bool)}]
+                         'reflections': ParameterValue(reflections, value_type=bool),
+                         'realistic': ParameterValue(realistic, value_type=bool)}]
         ),
     ])

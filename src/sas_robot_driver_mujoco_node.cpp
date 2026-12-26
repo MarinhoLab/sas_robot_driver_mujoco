@@ -15,6 +15,60 @@ cpp-interface-mujoco (https://github.com/juanjqo/cpp-interface-mujoco).
 #include <dqrobotics/utils/DQ_Math.h>
 
 /**
+ * @brief Reads an optional pose, [x, y, z, qw, qx, qy, qz] in the world (default: the origin).
+ */
+static DQ_robotics::DQ get_pose(std::shared_ptr<rclcpp::Node>& node, const std::string& parameter)
+{
+    std::vector<double> pose;
+    sas::get_ros_optional_parameter(node, parameter, pose, std::vector<double>{0, 0, 0, 1, 0, 0, 0});
+    if (pose.size() != 7)
+        throw std::invalid_argument(parameter + " must be [x, y, z, qw, qx, qy, qz].");
+    const DQ_robotics::DQ r = DQ_robotics::DQ(pose[3], pose[4], pose[5], pose[6]);
+    if (r.norm().q(0) < 1e-9)
+        throw std::invalid_argument(parameter + " has a zero quaternion.");
+    const DQ_robotics::DQ r_unit = DQ_robotics::normalize(r);
+    return r_unit + 0.5*DQ_robotics::E_*(pose[0]*DQ_robotics::i_ + pose[1]*DQ_robotics::j_
+                                         + pose[2]*DQ_robotics::k_)*r_unit;
+}
+
+/**
+ * @brief Reads the assets of the parameters: their names in the scene, in asset_names, and, optionally, for each name,
+ *        assets.<name>.asset (its name in cpp-interface-mujoco, e.g., "environment_laboratory"; by default, the same
+ *        name) and .pose ([x, y, z, qw, qx, qy, qz], in the world).
+ */
+static std::vector<sas::RobotDriverMujocoAsset> get_assets(std::shared_ptr<rclcpp::Node>& node)
+{
+    std::vector<std::string> names;
+    sas::get_ros_optional_parameter(node, "asset_names", names, std::vector<std::string>{});
+
+    std::vector<sas::RobotDriverMujocoAsset> assets;
+    for (const auto& name : names)
+    {
+        sas::RobotDriverMujocoAsset asset;
+        asset.name = name;
+        sas::get_ros_optional_parameter(node, "assets." + name + ".asset", asset.asset, name);
+        asset.pose = get_pose(node, "assets." + name + ".pose");
+        assets.push_back(asset);
+    }
+    return assets;
+}
+
+/**
+ * @brief Reads the initial point of view of the window, camera_view: [x, y, z, distance, azimuth, elevation], where
+ *        x, y, z is the point that it looks at, and the angles are in degrees.
+ */
+static std::optional<sas::RobotDriverMujocoCameraView> get_camera_view(std::shared_ptr<rclcpp::Node>& node)
+{
+    std::vector<double> view;
+    sas::get_ros_optional_parameter(node, "camera_view", view, std::vector<double>{});
+    if (view.empty())
+        return std::nullopt;
+    if (view.size() != 6)
+        throw std::invalid_argument("camera_view must be [x, y, z, distance, azimuth, elevation].");
+    return sas::RobotDriverMujocoCameraView{{view[0], view[1], view[2]}, view[3], view[4], view[5]};
+}
+
+/**
  * @brief Reads the reference frames of the parameters: their names, in reference_frame_names, and,
  *        optionally, for each name, reference_frames.<name>.initial_pose ([x, y, z, qw, qx, qy, qz], in
  *        the world), .axis_length, .axis_width, .opacity, .show_label, .draggable, .trail, .trail_length,
@@ -32,17 +86,7 @@ static std::vector<sas::RobotDriverMujocoReferenceFrame> get_reference_frames(st
         frame.name = name;
         const std::string prefix = "reference_frames." + name + ".";
 
-        std::vector<double> pose;
-        sas::get_ros_optional_parameter(node, prefix + "initial_pose", pose, std::vector<double>{0, 0, 0, 1, 0, 0, 0});
-        if (pose.size() != 7)
-            throw std::invalid_argument(prefix + "initial_pose must be [x, y, z, qw, qx, qy, qz].");
-        const DQ_robotics::DQ r = DQ_robotics::DQ(pose[3], pose[4], pose[5], pose[6]);
-        if (r.norm().q(0) < 1e-9)
-            throw std::invalid_argument(prefix + "initial_pose has a zero quaternion.");
-        const DQ_robotics::DQ r_unit = DQ_robotics::normalize(r);
-        frame.initial_pose = r_unit + 0.5*DQ_robotics::E_*(pose[0]*DQ_robotics::i_ + pose[1]*DQ_robotics::j_
-                                                           + pose[2]*DQ_robotics::k_)*r_unit;
-
+        frame.initial_pose = get_pose(node, prefix + "initial_pose");
         sas::get_ros_optional_parameter(node, prefix + "axis_length", frame.axis_length, frame.axis_length);
         sas::get_ros_optional_parameter(node, prefix + "axis_width", frame.axis_width, frame.axis_width);
         sas::get_ros_optional_parameter(node, prefix + "opacity", frame.opacity, frame.opacity);
@@ -93,11 +137,14 @@ int main(int argc, char** argv)
         sas::get_ros_optional_parameter(node, "gui", configuration.gui, true);
         sas::get_ros_optional_parameter(node, "shadows", configuration.shadows, false);
         sas::get_ros_optional_parameter(node, "reflections", configuration.reflections, false);
+        sas::get_ros_optional_parameter(node, "realistic", configuration.realistic, false);
         int64_t window_width, window_height;
         sas::get_ros_optional_parameter(node, "window_width", window_width, int64_t{1280});
         sas::get_ros_optional_parameter(node, "window_height", window_height, int64_t{920});
         configuration.window_width = static_cast<int>(window_width);
         configuration.window_height = static_cast<int>(window_height);
+        configuration.assets = get_assets(node);
+        configuration.camera_view = get_camera_view(node);
         configuration.reference_frames = get_reference_frames(node);
         sas::get_ros_optional_parameter(node, "reference_frames_publish_period",
                                         configuration.reference_frames_publish_period, 0.01);

@@ -55,6 +55,9 @@ RobotDriverMujoco::RobotDriverMujoco(const std::shared_ptr<rclcpp::Node>& node,
     if (configuration_.reference_frames_publish_period < 0)
         throw std::invalid_argument("RobotDriverMujoco::The reference_frames_publish_period cannot be negative.");
 
+    if (configuration_.camera_view && !(configuration_.camera_view->distance > 0))
+        throw std::invalid_argument("RobotDriverMujoco::The distance of the camera_view must be positive.");
+
     // A sas::ObjectServer for each reference frame: <node name>/<frame>/get/pose and .../set/pose
     std::set<std::string> names;
     for (const auto& frame : configuration_.reference_frames)
@@ -171,14 +174,15 @@ void RobotDriverMujoco::_check_size(const Eigen::VectorXd& v, const std::string&
 
 /**
  * @brief RobotDriverMujoco::connect loads the scene (and opens its window, unless headless, with the
- *        GUI if gui), and adds the reference frames, at their initial poses, and their trails. The Messages panel of the
- *        GUI has the states of the driver and, after initialize(), the notice of SAS.
+ *        GUI if gui, and with Filament if realistic and available), and adds the assets, and the reference
+ *        frames, at their initial poses, and their trails. The Messages panel of the GUI has the states of
+ *        the driver and, after initialize(), the notice of SAS.
  * @throws std::runtime_error If gui is set and cpp-interface-mujoco was built without the GUI
  */
 void RobotDriverMujoco::connect()
 {
-    mi_ = std::make_unique<DQ_MujocoInterface>(configuration_.headless ? DQ_MujocoInterface::RENDERING::HEADLESS
-                                                                       : DQ_MujocoInterface::RENDERING::WINDOW,
+    mi_ = std::make_unique<DQ_MujocoInterface>(configuration_.headless ? DQ_MujocoInterface::DISPLAY::HEADLESS
+                                                                       : DQ_MujocoInterface::DISPLAY::WINDOW,
                                                "", configuration_.window_width, configuration_.window_height);
     // Only the end of the path, to fit in a line of the panel (e.g., "unitree_z1/scene.xml")
     const std::filesystem::path model(configuration_.model_path);
@@ -187,14 +191,24 @@ void RobotDriverMujoco::connect()
     // Before the model, so that the window opens with them
     mi_->set_shadows_enabled(configuration_.shadows);
     mi_->set_reflections_enabled(configuration_.reflections);
+    if (configuration_.realistic && !configuration_.headless)
+    {
+        if (DQ_MujocoInterface::is_renderer_available(DQ_MujocoInterface::RENDERER::FILAMENT))
+            mi_->set_view_mode(DQ_MujocoInterface::VIEW_MODE::REALISTIC);
+        else
+            mi_->log_message("The realistic view is not available here (it needs Filament and Vulkan): using the normal one");
+    }
     mi_->load_model(configuration_.model_path);
     mi_->get_joint_positions(configuration_.robot_joint_names);  // throws if a joint is not in the scene
     // The handles of the draggable frames: kinematic bodies that do not collide, so they never push the robot. They
     // start at the initial pose of their frame (also after a reset), and are a bit thicker than the axes, to be easy to
     // click.
     const auto& frames = configuration_.reference_frames;
-    if (std::any_of(frames.begin(), frames.end(), [](const auto& frame) { return frame.draggable; }))
-        mi_->edit_scene([&frames](DQ_robotics_extensions::DQ_MujocoSceneBuilder& scene) {
+    const auto& assets = configuration_.assets;
+    if (!assets.empty() || std::any_of(frames.begin(), frames.end(), [](const auto& frame) { return frame.draggable; }))
+        mi_->edit_scene([&frames, &assets](DQ_robotics_extensions::DQ_MujocoSceneBuilder& scene) {
+            for (const auto& asset : assets)
+                scene.add_asset(asset.name, asset.asset, asset.pose);
             for (const auto& frame : frames)
             {
                 if (!frame.draggable)
@@ -205,6 +219,12 @@ void RobotDriverMujoco::connect()
                 scene.set_collisions(_handle_name(frame.name), false);
             }
         });
+    // MuJoCo draws the frames of the sites with the size of the scene: in a room, they would hide the robot
+    if (!assets.empty())
+        mi_->set_view_frames(DQ_MujocoInterface::VIEW_FRAMES::NONE);
+    if (const auto& view = configuration_.camera_view)
+        mi_->set_camera_view({DQ_robotics::DQ(0, view->target(0), view->target(1), view->target(2)),
+                              view->distance, view->azimuth, view->elevation});
     for (const auto& frame : configuration_.reference_frames)
     {
         mi_->add_reference_frame(frame.name, frame.axis_length, frame.axis_width, frame.opacity, frame.show_label);

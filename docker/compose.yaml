@@ -1,7 +1,7 @@
 # sas_robot_driver_mujoco in a container, with the image of docker/Dockerfile.
 #   ur3e:  a UR3e (config/ur3e.yaml), with the window of the scene.
 #   z1:    a Unitree Z1 (config/z1.yaml), with the window of the scene.
-#   umirobot: the UMIRobot (config/umirobot.yaml), with the window of the scene.
+#   umirobot: the UMIRobot (config/umirobot.yaml), with the window of the scene. With an NVIDIA GPU, in a laboratory.
 #   scene: any scene of the host (an MJCF file in SCENE_DIR, see .env).
 #   client: a SAS client in Python (scripts/joint_interface_example.py), which moves the robot of one of the others.
 # All talk through ROS 2 on the host network: the topics are /<name>/... (e.g., ros2 topic echo
@@ -67,12 +67,19 @@ services:
             model_path:=$${MUJOCO_ROBOTS_MODELS}/unitree_z1/scene.xml
             shadows:=$${SHADOWS_AND_REFLECTIONS:-false} reflections:=$${SHADOWS_AND_REFLECTIONS:-false}"
 
-  # Its model is installed with cpp-interface-mujoco
+  # Its model is installed with cpp-interface-mujoco. With SIMULATOR_RUNTIME=nvidia, the robot is on a table, in a
+  # laboratory (config/umirobot_laboratory.yaml), in the realistic view, which is slow without a GPU.
   umirobot:
     <<: *driver
+    environment:
+      <<: *environment
+      REALISTIC: ${SIMULATOR_RUNTIME:+true}  # these two are empty without the GPU
+      UMIROBOT_MODEL: ${SIMULATOR_RUNTIME:+umirobot.xml}
     command: /bin/bash -c "
             ros2 launch sas_robot_driver_mujoco robot_launch.py name:=umirobot
-            model_path:=/usr/local/share/dqrobotics-interface-mujoco/models/umirobot/scene.xml
+            model_path:=/usr/local/share/dqrobotics-interface-mujoco/models/umirobot/$${UMIROBOT_MODEL:-scene.xml}
+            $${REALISTIC:+config_file:=$$(ros2 pkg prefix --share sas_robot_driver_mujoco)/config/umirobot_laboratory.yaml}
+            realistic:=$${REALISTIC:-false}
             shadows:=$${SHADOWS_AND_REFLECTIONS:-false} reflections:=$${SHADOWS_AND_REFLECTIONS:-false}"
 
   # A scene of the host: SCENE_DIR (the folder of the scene, with the files it includes and its meshes) is mounted on
