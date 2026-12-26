@@ -11,27 +11,50 @@ Arguments:
     headless     true to run without a window (default: false).
     gui          true to show the GUI of the window: panels, gizmos and simulation controls (default:
                  true).
-    shadows      true to draw shadows in the window (default: false, faster without a GPU).
-    reflections  true to draw reflections in the window (default: false, faster without a GPU).
-    realistic    true to draw the window with Filament, if it is available (default: false). It needs a GPU to be fast.
+    renderer     The renderer of the window: classic, or filament, for realistic images, which needs a GPU to be fast.
+    shadows      true to draw shadows in the window.
+    reflections  true to draw reflections in the window.
+
+renderer, shadows and reflections are optional: without them, those of config_file are used, or else classic, false and
+false.
 """
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument
+from launch.actions import DeclareLaunchArgument, OpaqueFunction
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.substitutions import FindPackageShare
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
 
-def generate_launch_description():
+def launch_driver(context):
     name = LaunchConfiguration('name')
     config_file = LaunchConfiguration('config_file')
     model_path = LaunchConfiguration('model_path')
     headless = LaunchConfiguration('headless')
     gui = LaunchConfiguration('gui')
-    shadows = LaunchConfiguration('shadows')
-    reflections = LaunchConfiguration('reflections')
-    realistic = LaunchConfiguration('realistic')
+    parameters = {'model_path': model_path,
+                  'headless': ParameterValue(headless, value_type=bool),
+                  'gui': ParameterValue(gui, value_type=bool)}
+    # Only if they are given, as they replace those of config_file
+    for parameter, value_type in (('renderer', str), ('shadows', bool), ('reflections', bool)):
+        value = LaunchConfiguration(parameter)
+        if value.perform(context):
+            parameters[parameter] = ParameterValue(value, value_type=value_type)
+
+    return [
+        Node(
+            output='screen',
+            emulate_tty=True,
+            package='sas_robot_driver_mujoco',
+            executable='sas_robot_driver_mujoco_node',
+            name=name,
+            parameters=[config_file, parameters]
+        )
+    ]
+
+
+def generate_launch_description():
+    name = LaunchConfiguration('name')
 
     return LaunchDescription([
         DeclareLaunchArgument(
@@ -59,29 +82,16 @@ def generate_launch_description():
             default_value='true'
         ),
         DeclareLaunchArgument(
+            'renderer',
+            default_value=''
+        ),
+        DeclareLaunchArgument(
             'shadows',
-            default_value='false'
+            default_value=''
         ),
         DeclareLaunchArgument(
             'reflections',
-            default_value='false'
+            default_value=''
         ),
-        DeclareLaunchArgument(
-            'realistic',
-            default_value='false'
-        ),
-        Node(
-            output='screen',
-            emulate_tty=True,
-            package='sas_robot_driver_mujoco',
-            executable='sas_robot_driver_mujoco_node',
-            name=name,
-            parameters=[config_file,
-                        {'model_path': model_path,
-                         'headless': ParameterValue(headless, value_type=bool),
-                         'gui': ParameterValue(gui, value_type=bool),
-                         'shadows': ParameterValue(shadows, value_type=bool),
-                         'reflections': ParameterValue(reflections, value_type=bool),
-                         'realistic': ParameterValue(realistic, value_type=bool)}]
-        ),
+        OpaqueFunction(function=launch_driver),
     ])

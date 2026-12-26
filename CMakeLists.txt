@@ -17,7 +17,7 @@ find_package(sas_common REQUIRED)
 find_package(sas_robot_driver REQUIRED)
 # https://github.com/juanjqo/cpp-interface-mujoco (not a ROS package: install it first). If it is not
 # installed in a system path, add its prefix to CMAKE_PREFIX_PATH.
-find_package(dqrobotics-interface-mujoco 1.14.0 REQUIRED)
+find_package(dqrobotics-interface-mujoco 1.14.1 REQUIRED)
 
 ####################################
 # CPP Shared Library Block [BEGIN] #
@@ -110,8 +110,25 @@ unset(RCLCPP_LOCAL_BINARY_NAME)
 install(DIRECTORY
     launch
     config
+    scenes
     DESTINATION share/${PROJECT_NAME}/
 )
+
+# The robot of scenes/umirobot_laboratory is that of cpp-interface-mujoco: a link to its folder, whose prefix is three or
+# four folders above its CMake files (lib/cmake/..., or lib/<architecture>/cmake/... in its Debian package)
+find_path(UMIROBOT_DIR umirobot.xml
+    HINTS
+    ${dqrobotics-interface-mujoco_DIR}/../../..
+    ${dqrobotics-interface-mujoco_DIR}/../../../..
+    PATH_SUFFIXES share/dqrobotics-interface-mujoco/models/umirobot
+)
+if(UMIROBOT_DIR)
+  get_filename_component(UMIROBOT_REAL_DIR ${UMIROBOT_DIR} REALPATH)
+  install(CODE "file(CREATE_LINK \"${UMIROBOT_REAL_DIR}\"
+      \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/share/${PROJECT_NAME}/scenes/umirobot_laboratory/umirobot\" SYMBOLIC)")
+else()
+  message(WARNING "The UMIRobot of cpp-interface-mujoco was not found: scenes/umirobot_laboratory will not work")
+endif()
 
 # The example of a client in Python (ros2 run sas_robot_driver_mujoco joint_interface_example.py)
 install(PROGRAMS

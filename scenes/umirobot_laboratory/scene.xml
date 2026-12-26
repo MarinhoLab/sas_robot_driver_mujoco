@@ -1,0 +1,49 @@
+<!--
+  SPDX-License-Identifier: LGPL-3.0-or-later
+  Copyright (C) 2026 Juan Jose Quiroz Omana
+
+  The UMIRobot on a table: a basic scene, to copy and change. The robot is at the origin, on the table.
+
+  The table, and the room with its floor and its lights, are assets of cpp-interface-mujoco, which are added by the parameters
+  asset_names and assets (config/umirobot_laboratory.yaml). To have your own place, remove them, and define it here, in
+  <worldbody>, e.g.:
+    <light pos="0.5 -0.5 2" dir="-0.2 0.2 -1"/>
+    <geom name="floor" type="plane" size="0 0 0.05" pos="0 0 -0.74"/>
+    <geom name="table" type="box" size="0.7 0.35 0.37" pos="0.15 0 -0.37"/>
+-->
+<mujoco model="UMIRobot in a laboratory">
+  <option integrator="implicitfast"/>  <!-- as the model of the robot -->
+
+  <!-- The first point of view of the window: it looks at center, from 1.5 times extent (in meters), with the angles (in
+       degrees) of global -->
+  <statistic center="0.08 0 0.09" extent="0.5"/>
+  <visual>
+    <global azimuth="140" elevation="-16"/>
+  </visual>
+
+  <asset>
+    <!-- metallic (0: plastic, wood...; 1: metal) and roughness (0: a mirror; 1: matte) are for the realistic images. A
+         material can also have images, of the color, the relief and the roughness (see <layer> in MuJoCo's documentation) -->
+    <material name="gold" rgba="1 0.77 0.34 1" metallic="1" roughness="0.2"/>
+    <material name="red_plastic" rgba="0.8 0.08 0.05 1" metallic="0" roughness="0.3"/>
+
+    <!-- The robot, in its own file: that of cpp-interface-mujoco, to which umirobot is a link in the installed folder -->
+    <model name="umirobot" file="umirobot/umirobot.xml"/>
+  </asset>
+
+  <worldbody>
+    <!-- With its actuators and its keyframe. All its names have the prefix (arm_UMIRobot_joint_1, arm_home...), so that
+         there can be more robots: they are given like this in the parameters of the driver -->
+    <attach model="umirobot" body="UMIRobot_link_1" prefix="arm_"/>
+
+    <!-- Two objects that can be moved. The top of the table is at z = 0, and the floor, at z = -0.74 -->
+    <body name="box" pos="0.14 -0.10 0.02" euler="0 0 25">
+      <freejoint/>
+      <geom type="box" size="0.02 0.02 0.02" mass="0.05" material="red_plastic"/>
+    </body>
+    <body name="ball" pos="0.05 0.13 0.02">
+      <freejoint/>
+      <geom type="sphere" size="0.02" mass="0.05" condim="6" friction="1 0.005 0.001" material="gold"/>
+    </body>
+  </worldbody>
+</mujoco>

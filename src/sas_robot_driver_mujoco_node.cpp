@@ -54,21 +54,6 @@ static std::vector<sas::RobotDriverMujocoAsset> get_assets(std::shared_ptr<rclcp
 }
 
 /**
- * @brief Reads the initial point of view of the window, camera_view: [x, y, z, distance, azimuth, elevation], where
- *        x, y, z is the point that it looks at, and the angles are in degrees.
- */
-static std::optional<sas::RobotDriverMujocoCameraView> get_camera_view(std::shared_ptr<rclcpp::Node>& node)
-{
-    std::vector<double> view;
-    sas::get_ros_optional_parameter(node, "camera_view", view, std::vector<double>{});
-    if (view.empty())
-        return std::nullopt;
-    if (view.size() != 6)
-        throw std::invalid_argument("camera_view must be [x, y, z, distance, azimuth, elevation].");
-    return sas::RobotDriverMujocoCameraView{{view[0], view[1], view[2]}, view[3], view[4], view[5]};
-}
-
-/**
  * @brief Reads the reference frames of the parameters: their names, in reference_frame_names, and,
  *        optionally, for each name, reference_frames.<name>.initial_pose ([x, y, z, qw, qx, qy, qz], in
  *        the world), .axis_length, .axis_width, .opacity, .show_label, .draggable, .trail, .trail_length,
@@ -137,14 +122,13 @@ int main(int argc, char** argv)
         sas::get_ros_optional_parameter(node, "gui", configuration.gui, true);
         sas::get_ros_optional_parameter(node, "shadows", configuration.shadows, false);
         sas::get_ros_optional_parameter(node, "reflections", configuration.reflections, false);
-        sas::get_ros_optional_parameter(node, "realistic", configuration.realistic, false);
+        sas::get_ros_optional_parameter(node, "renderer", configuration.renderer, std::string("classic"));
         int64_t window_width, window_height;
         sas::get_ros_optional_parameter(node, "window_width", window_width, int64_t{1280});
         sas::get_ros_optional_parameter(node, "window_height", window_height, int64_t{920});
         configuration.window_width = static_cast<int>(window_width);
         configuration.window_height = static_cast<int>(window_height);
         configuration.assets = get_assets(node);
-        configuration.camera_view = get_camera_view(node);
         configuration.reference_frames = get_reference_frames(node);
         sas::get_ros_optional_parameter(node, "reference_frames_publish_period",
                                         configuration.reference_frames_publish_period, 0.01);

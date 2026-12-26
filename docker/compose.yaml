@@ -68,24 +68,28 @@ services:
             shadows:=$${SHADOWS_AND_REFLECTIONS:-false} reflections:=$${SHADOWS_AND_REFLECTIONS:-false}"
 
   # Its model is installed with cpp-interface-mujoco. With SIMULATOR_RUNTIME=nvidia, the robot is on a table, in a
-  # laboratory (config/umirobot_laboratory.yaml), in the realistic view, which is slow without a GPU.
+  # laboratory (config/umirobot_laboratory.yaml), drawn with Filament, which is slow without a GPU.
   umirobot:
     <<: *driver
     environment:
       <<: *environment
-      REALISTIC: ${SIMULATOR_RUNTIME:+true}  # these two are empty without the GPU
-      UMIROBOT_MODEL: ${SIMULATOR_RUNTIME:+umirobot.xml}
+      LABORATORY: ${SIMULATOR_RUNTIME:+true}  # empty without the GPU
     command: /bin/bash -c "
-            ros2 launch sas_robot_driver_mujoco robot_launch.py name:=umirobot
-            model_path:=/usr/local/share/dqrobotics-interface-mujoco/models/umirobot/$${UMIROBOT_MODEL:-scene.xml}
-            $${REALISTIC:+config_file:=$$(ros2 pkg prefix --share sas_robot_driver_mujoco)/config/umirobot_laboratory.yaml}
-            realistic:=$${REALISTIC:-false}
-            shadows:=$${SHADOWS_AND_REFLECTIONS:-false} reflections:=$${SHADOWS_AND_REFLECTIONS:-false}"
+            SHARE=$$(ros2 pkg prefix --share sas_robot_driver_mujoco);
+            MODEL=/usr/local/share/dqrobotics-interface-mujoco/models/umirobot/scene.xml;
+            CONFIG=$$SHARE/config/umirobot.yaml;
+            if [ -n \"$$LABORATORY\" ]; then
+            MODEL=$$SHARE/scenes/umirobot_laboratory/scene.xml;
+            CONFIG=$$SHARE/config/umirobot_laboratory.yaml;
+            fi;
+            exec ros2 launch sas_robot_driver_mujoco robot_launch.py name:=umirobot
+            model_path:=$$MODEL config_file:=$$CONFIG"
 
   # A scene of the host: SCENE_DIR (the folder of the scene, with the files it includes and its meshes) is mounted on
   # /scene, and the driver loads /scene/SCENE_FILE. The robot is named ROBOT_NAME, which is the prefix of the topics and
   # chooses its parameters (config/<ROBOT_NAME>.yaml of the package: ur3e, z1 or umirobot), unless CONFIG_FILE (a YAML
-  # file in SCENE_DIR) is given. Set them in .env, or in the shell, e.g.:
+  # file in SCENE_DIR, which can also have the renderer, e.g., renderer: "filament") is given. Set them in .env, or in the
+  # shell, e.g.:
   #   SCENE_DIR=~/my_scenes SCENE_FILE=ur3e_on_a_table.xml ROBOT_NAME=ur3e docker compose up scene
   scene:
     <<: *driver
@@ -102,7 +106,7 @@ services:
             { echo 'Set SCENE_DIR to the folder of the scene, and SCENE_FILE (see docker/.env)'; exit 1; };
             ros2 launch sas_robot_driver_mujoco robot_launch.py name:=${ROBOT_NAME:-ur3e}
             model_path:=/scene/${SCENE_FILE:-scene.xml}
-            shadows:=$${SHADOWS_AND_REFLECTIONS:-false} reflections:=$${SHADOWS_AND_REFLECTIONS:-false}
+            $${SHADOWS_AND_REFLECTIONS:+shadows:=true reflections:=true}
             $${CONFIG_FILE:+config_file:=/scene/$$CONFIG_FILE}"
 
   # A client in Python that moves the joints of a robot around their positions, through its topics. It waits for the

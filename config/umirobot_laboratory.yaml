@@ -1,11 +1,13 @@
-# The UMIRobot on a table, in the laboratory of cpp-interface-mujoco: the parameters of umirobot.yaml, with the assets of the
-# scene. The model is only the robot, since the laboratory has the floor and the lights:
-#   /usr/local/share/dqrobotics-interface-mujoco/models/umirobot/umirobot.xml
-# It is made for the realistic view (realistic:=true), and is used by the umirobot service of docker/compose.yaml with a GPU.
+# The UMIRobot on a table, in a laboratory, with realistic images. The robot and the objects are in a basic scene, to copy and
+# change:
+#   scenes/umirobot_laboratory/scene.xml
+# The scene is given to the launch file (model_path:=<scene.xml>), or by the umirobot service of docker/compose.yaml, with a
+# GPU. The robot is as in umirobot.yaml: at the origin, with the same reference frames. The names of its joints have the prefix
+# that it has in the scene, arm_.
 /**:
   ros__parameters:
-    robot_joint_names: ["UMIRobot_joint_1", "UMIRobot_joint_2", "UMIRobot_joint_3", "UMIRobot_joint_4", "UMIRobot_joint_5"]
-    home_keyframe: "home"
+    robot_joint_names: ["arm_UMIRobot_joint_1", "arm_UMIRobot_joint_2", "arm_UMIRobot_joint_3", "arm_UMIRobot_joint_4", "arm_UMIRobot_joint_5"]
+    home_keyframe: "arm_home"
     joint_limits_min: [-90.0, -90.0, -90.0, -90.0, -90.0]  # degrees, the joint ranges of the model
     joint_limits_max: [90.0, 90.0, 90.0, 90.0, 90.0]
     thread_sampling_time_sec: 0.002  # 500 Hz
@@ -14,23 +16,20 @@
     window_width: 1920   # screen coordinates
     window_height: 1080
 
-    camera_view: [0.08, 0.0, 0.12, 0.7, 140.0, -14.0]  # the point that it looks at (x, y, z), distance (meters), azimuth and
-                                                        # elevation (degrees)
+    renderer: "filament"  # of the window: "classic" (default), or "filament", for realistic images (fast with a GPU)
+    shadows: true         # optional (default false)
+    reflections: true     # optional (default false)
 
-    # Assets of cpp-interface-mujoco, added to the scene (see its docs/scene_builder.md): their names in the scene, and, for
-    # each one, the name of the asset and the pose of the center of its base in the world. The robot is at the origin, on the
-    # table (0.74 m high), so the floor is at z = -0.74 and the poses in the frame of the robot are those of umirobot.yaml.
-    asset_names: ["laboratory", "table", "chair"]
+    # Optional: assets of cpp-interface-mujoco (furniture, floors and environments, see its docs/scene_builder.md), added to the
+    # scene. Remove asset_names if your scene has everything.
+    asset_names: ["laboratory", "table"]  # their names in the scene
     assets:
       laboratory:
-        asset: "environment_laboratory"  # with its floor and its lights
-        pose: [0.6, -0.3, -0.74, 1.0, 0.0, 0.0, 0.0]  # x, y, z, qw, qx, qy, qz
+        asset: "environment_laboratory"  # a room, with its floor and its lights
+        pose: [0.6, -0.3, -0.74, 1.0, 0.0, 0.0, 0.0]  # x, y, z, qw, qx, qy, qz of the center of its base
       table:
-        asset: "table"
+        asset: "table"  # of oak, 0.74 m high
         pose: [0.15, 0.0, -0.74, 1.0, 0.0, 0.0, 0.0]
-      chair:
-        asset: "chair"
-        pose: [-0.2, 0.72, -0.74, 1.0, 0.0, 0.0, 0.0]
 
     # Reference frames, drawn in the scene (no physics), each with a sas::ObjectServer:
     # /<node name>/<frame>/get/pose (published every reference_frames_publish_period) and

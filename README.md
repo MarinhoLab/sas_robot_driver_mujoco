@@ -9,6 +9,11 @@ A [SAS](https://smartarmstack.github.io/) robot driver for robots in [MuJoCo](ht
 time, so a robot in a MuJoCo scene has the same ROS 2 interface as a real robot with a SAS driver
 (`get/joint_states`, `set/target_joint_positions`, ...).
 
+The scene is yours: a MuJoCo model (MJCF) with your robots, objects, materials and lights, which can be drawn with
+[realistic images](#realistic-images-the-umirobot-in-a-laboratory).
+
+![The UMIRobot on a table, in a laboratory, drawn with Filament](docs/images/umirobot_laboratory.jpg)
+
 > [!WARNING]
 > This project is under active development.
 
@@ -35,7 +40,7 @@ xhost +local:root   # if the X server refuses the connection
 SIMULATOR_RUNTIME=nvidia docker compose up --build ur3e   # or z1, umirobot or scene
 ```
 
-With the GPU, `umirobot` is [in a laboratory](#the-umirobot-in-a-laboratory), in the realistic view.
+With the GPU, `umirobot` is [in a laboratory](#realistic-images-the-umirobot-in-a-laboratory), with realistic images.
 
 The `scene` service runs a scene of the host, set in [`docker/.env`](docker/.env) or in the shell, e.g.,
 `SCENE_DIR=~/my_scenes SCENE_FILE=ur3e_on_a_table.xml ROBOT_NAME=ur3e docker compose up scene`. Ctrl+C (or
@@ -111,34 +116,44 @@ unstable.
 | `home_keyframe` | optional (`""`) | Keyframe to start from (`""`: the initial state of the model) |
 | `headless` | optional (`false`) | Run without a window |
 | `gui` | optional (`true`) | Show the GUI of the window |
+| `renderer` | optional (`"classic"`) | The renderer of the window: `"classic"` (the one of MuJoCo), or `"filament"`, for realistic images, which needs a GPU to be fast. If [Filament](https://github.com/juanjqo/cpp-interface-mujoco/blob/main/docs/installation.md#realistic-images-filament) is not available, the classic one is used, and the *Messages* panel says so |
 | `shadows`, `reflections` | optional (`false`) | Draw them in the window (faster without them if there is no GPU) |
-| `realistic` | optional (`false`) | Draw the window with [Filament](https://github.com/juanjqo/cpp-interface-mujoco/blob/main/docs/installation.md#realistic-images-filament), if it is available; otherwise, the normal view is used, and the *Messages* panel says so. It needs a GPU to be fast |
 | `window_width`, `window_height` | optional (`1280`, `920`) | Size of the window, in screen coordinates |
-| `camera_view` | optional (that of the scene) | Initial point of view of the window, `[x, y, z, distance, azimuth, elevation]`: the point that it looks at, the distance in meters, and the angles in degrees |
 | `asset_names` | optional (none) | Assets added to the scene (see below) |
 | `reference_frame_names` | optional (none) | The reference frames (see below) |
 | `reference_frames_publish_period` | optional (`0.01`) | Period of the `get/pose` topics of the reference frames, in seconds |
 
 The node name is the prefix of the topics (e.g., `/ur3e/get/joint_states`).
 
-## Assets
+## The scene
 
-The scene of `model_path` can be completed with the [assets](https://github.com/juanjqo/cpp-interface-mujoco/blob/main/docs/scene_builder.md)
-of cpp-interface-mujoco, such as furniture or a whole environment, without editing it:
+`model_path` is any MuJoCo model ([MJCF](https://mujoco.readthedocs.io/en/stable/XMLreference.html)), with everything that the
+simulation needs: the robots, the objects, the materials, the lights, the environment and the point of view of the window. The
+driver only needs the names of the joints of the robot (`robot_joint_names`), with an actuator each, and, optionally, of a
+keyframe (`home_keyframe`).
+
+[`scenes/umirobot_laboratory/scene.xml`](scenes/umirobot_laboratory/scene.xml) is a basic example, with comments, to copy and
+change: a robot in its own file, two objects, their materials, and the point of view.
+
+A scene can also be made in the [editor](https://github.com/juanjqo/cpp-interface-mujoco/blob/main/docs/gui.md) of
+cpp-interface-mujoco, which saves it with its files.
+
+### Assets of cpp-interface-mujoco
+
+The [assets](https://github.com/juanjqo/cpp-interface-mujoco/blob/main/docs/scene_builder.md#assets) of
+cpp-interface-mujoco (furniture, floors and complete environments) can be added to the scene in the parameters:
 
 ```yaml
 asset_names: ["laboratory", "chair"]  # their names in the scene
 assets:
   laboratory:
-    asset: "environment_laboratory"   # the name of the asset (default: the name in the scene)
+    asset: "environment_laboratory"  # the name of the asset (default: the name in the scene)
     pose: [0.6, -0.3, -0.74, 1.0, 0.0, 0.0, 0.0]  # x, y, z, qw, qx, qy, qz of the center of its base (default: the origin)
   chair:
     pose: [-0.2, 0.72, -0.74, 1.0, 0.0, 0.0, 0.0]
 ```
 
-An environment has its own floor and lights, so give the robot alone in `model_path` (e.g., `umirobot.xml` instead of
-`scene.xml`). With assets, the frames of the sites are hidden, since MuJoCo draws them with the size of the scene; they can
-be shown in the GUI (*Frames*, in the *Visualization* panel).
+An environment has its own floor and lights, so the model should not have them.
 
 ## Reference frames
 
@@ -195,7 +210,7 @@ ros2 service call /ur3e/start_simulation std_srvs/srv/Trigger
 ## Build
 
 Prerequisites: ROS 2 Jazzy, SAS, [DQ Robotics](https://github.com/dqrobotics/cpp), and
-[cpp-interface-mujoco](https://github.com/juanjqo/cpp-interface-mujoco) 1.14.0 (installed; it is not a ROS package). If
+[cpp-interface-mujoco](https://github.com/juanjqo/cpp-interface-mujoco) 1.14.1 (installed; it is not a ROS package). If
 cpp-interface-mujoco is not installed in a system path, add its prefix to `CMAKE_PREFIX_PATH` and `LD_LIBRARY_PATH`.
 
 ```shell
@@ -259,22 +274,19 @@ ros2 topic pub --once /umirobot/set/target_joint_positions std_msgs/msg/Float64M
 Its joints follow the DH parameters of the UMIRobot (see its [README](https://github.com/juanjqo/cpp-interface-mujoco/blob/main/robots/models/umirobot/README.md)), so the kinematics
 used with the real robot apply to the simulation.
 
-### The UMIRobot in a laboratory
+### Realistic images: the UMIRobot in a laboratory
 
-![The UMIRobot on a table, in a laboratory, in the realistic view of the window](docs/images/umirobot_laboratory.jpg)
-
-[`config/umirobot_laboratory.yaml`](config/umirobot_laboratory.yaml) places the robot on a table, in the laboratory of
-cpp-interface-mujoco. It is made for the realistic view:
+[`config/umirobot_laboratory.yaml`](config/umirobot_laboratory.yaml) draws the window with Filament (`renderer: "filament"`),
+and adds to the [example scene](#the-scene) two assets of cpp-interface-mujoco, a laboratory and a table of oak:
 
 ```shell
+SHARE=$(ros2 pkg prefix --share sas_robot_driver_mujoco)
 ros2 launch sas_robot_driver_mujoco robot_launch.py name:=umirobot \
-    config_file:=$(ros2 pkg prefix --share sas_robot_driver_mujoco)/config/umirobot_laboratory.yaml \
-    model_path:=/usr/local/share/dqrobotics-interface-mujoco/models/umirobot/umirobot.xml \
-    realistic:=true shadows:=true reflections:=true
+    config_file:=$SHARE/config/umirobot_laboratory.yaml model_path:=$SHARE/scenes/umirobot_laboratory/scene.xml
 ```
 
-The base of the robot is still at the origin (the floor is at z = -0.74 m), so its kinematics and the poses of its reference
-frames are the same as in the other scene.
+The robot is at the origin, on the table, so its kinematics and the poses of its reference frames are the same as in the other
+scene. In the installed folder, `umirobot`, next to the scene, is a link to the model of the robot in cpp-interface-mujoco.
 
 ## A client in Python
 
@@ -305,8 +317,8 @@ sas_ur_control_template, by Murilo M. Marinho.
 | `config_file` | `config/<name>.yaml` of this package | The parameters of the robot (e.g., `config/ur3e.yaml`, `config/z1.yaml`) |
 | `headless` | `false` | Run without a window |
 | `gui` | `true` | Show the GUI of the window |
-| `shadows`, `reflections` | `false` | Draw them in the window |
-| `realistic` | `false` | Draw the window with Filament, if it is available |
+| `renderer` | that of `config_file` | The renderer of the window: `classic` or `filament` |
+| `shadows`, `reflections` | those of `config_file` | Draw them in the window |
 
 ## License
 
