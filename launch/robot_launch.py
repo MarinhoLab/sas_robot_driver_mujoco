@@ -14,12 +14,20 @@ Arguments:
     renderer     The renderer of the window: classic, or filament, for realistic images, which needs a GPU to be fast.
     shadows      true to draw shadows in the window.
     reflections  true to draw reflections in the window.
+    client       true to also start the example of a client (scripts/joint_interface_example.py), which moves the robot
+                 (default: false).
 
 renderer, shadows and reflections are optional: without them, those of config_file are used, or else classic, false and
 false.
 """
+import signal
+
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, OpaqueFunction
+from launch.actions import DeclareLaunchArgument, EmitEvent, OpaqueFunction, RegisterEventHandler
+from launch.conditions import IfCondition
+from launch.event_handlers import OnProcessExit
+from launch.events import matches_action
+from launch.events.process import SignalProcess
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.substitutions import FindPackageShare
 from launch_ros.actions import Node
@@ -41,16 +49,27 @@ def launch_driver(context):
         if value.perform(context):
             parameters[parameter] = ParameterValue(value, value_type=value_type)
 
-    return [
-        Node(
-            output='screen',
-            emulate_tty=True,
-            package='sas_robot_driver_mujoco',
-            executable='sas_robot_driver_mujoco_node',
-            name=name,
-            parameters=[config_file, parameters]
-        )
-    ]
+    driver = Node(
+        output='screen',
+        emulate_tty=True,
+        package='sas_robot_driver_mujoco',
+        executable='sas_robot_driver_mujoco_node',
+        name=name,
+        parameters=[config_file, parameters]
+    )
+    if not IfCondition(LaunchConfiguration('client')).evaluate(context):
+        return [driver]
+
+    # It waits for the driver, and it is stopped when the driver ends (e.g., its window is closed)
+    client = Node(
+        output='screen',
+        emulate_tty=True,
+        package='sas_robot_driver_mujoco',
+        executable='joint_interface_example.py',
+        parameters=[{'robot_name': name}]
+    )
+    stop_client = EmitEvent(event=SignalProcess(signal_number=signal.SIGINT, process_matcher=matches_action(client)))
+    return [driver, client, RegisterEventHandler(OnProcessExit(target_action=driver, on_exit=[stop_client]))]
 
 
 def generate_launch_description():
@@ -92,6 +111,10 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'reflections',
             default_value=''
+        ),
+        DeclareLaunchArgument(
+            'client',
+            default_value='false'
         ),
         OpaqueFunction(function=launch_driver),
     ])

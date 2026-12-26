@@ -1,24 +1,23 @@
-# sas_robot_driver_mujoco in a container, with the image of docker/Dockerfile.
-#   ur3e:  a UR3e (config/ur3e.yaml), with the window of the scene.
-#   z1:    a Unitree Z1 (config/z1.yaml), with the window of the scene.
-#   umirobot: the UMIRobot (config/umirobot.yaml), with the window of the scene. With an NVIDIA GPU, in a laboratory.
-#   scene: any scene of the host (an MJCF file in SCENE_DIR, see .env).
-#   client: a SAS client in Python (scripts/joint_interface_example.py), which moves the robot of one of the others.
+# sas_robot_driver_mujoco in a container, with the image of docker/Dockerfile. The services:
+#   umirobot: the UMIRobot (config/umirobot.yaml). With an NVIDIA GPU, in a laboratory, with realistic images.
+#   ur3e:     a UR3e (config/ur3e.yaml).
+#   z1:       a Unitree Z1 (config/z1.yaml).
+#   scene:    any scene of the host (an MJCF file in SCENE_DIR, see .env).
+#   client:   only the client in Python (scripts/joint_interface_example.py), to start it and stop it while one of the
+#             others runs. To start them together, use CLIENT=true.
 # All talk through ROS 2 on the host network: the topics are /<name>/... (e.g., ros2 topic echo
-# /ur3e/get/joint_states, from the host or from another container).
+# /umirobot/get/joint_states, from the host or from another container).
 #
 # From this folder (xhost +local:root if the X server refuses the connection):
-#   docker compose up --build ur3e
-#   docker compose up --build z1
 #   docker compose up --build umirobot
+#   CLIENT=true docker compose up --build umirobot   # with a client that moves the robot
 #   SCENE_DIR=~/my_scenes docker compose up --build scene
-#   docker compose up --build ur3e client   # the UR3e, moved by the client
 # Without a window (e.g., on a server), add headless:=true to the command of the service, and without the GUI of the
 # window, gui:=false.
 #
 # With an NVIDIA GPU and the NVIDIA Container Toolkit, the window is drawn on the GPU instead of in software, with
 # shadows and reflections (without the GPU they are off, as they slow the rendering down):
-#   SIMULATOR_RUNTIME=nvidia docker compose up --build ur3e
+#   SIMULATOR_RUNTIME=nvidia docker compose up --build umirobot
 # or, to not write it each time, export SIMULATOR_RUNTIME=nvidia in the shell of that computer.
 
 # The settings shared by the services
@@ -40,6 +39,8 @@ x-driver: &driver
     NVIDIA_DRIVER_CAPABILITIES: all
     # true if SIMULATOR_RUNTIME is set (the GPU), and empty otherwise: the shadows:= and reflections:= of the commands
     SHADOWS_AND_REFLECTIONS: ${SIMULATOR_RUNTIME:+true}
+    # CLIENT=true also starts the client that moves the robot (client:= of the launch file)
+    CLIENT: ${CLIENT:-false}
   runtime: ${SIMULATOR_RUNTIME:-runc}
   privileged: true  # Needed for some gpu configurations.
   volumes:
@@ -56,14 +57,14 @@ services:
   ur3e:
     <<: *driver
     command: /bin/bash -c "
-            ros2 launch sas_robot_driver_mujoco robot_launch.py name:=ur3e
+            ros2 launch sas_robot_driver_mujoco robot_launch.py name:=ur3e client:=$$CLIENT
             model_path:=$${MUJOCO_ROBOTS_MODELS}/universal_robots_ur3e/scene.xml
             shadows:=$${SHADOWS_AND_REFLECTIONS:-false} reflections:=$${SHADOWS_AND_REFLECTIONS:-false}"
 
   z1:
     <<: *driver
     command: /bin/bash -c "
-            ros2 launch sas_robot_driver_mujoco robot_launch.py name:=z1
+            ros2 launch sas_robot_driver_mujoco robot_launch.py name:=z1 client:=$$CLIENT
             model_path:=$${MUJOCO_ROBOTS_MODELS}/unitree_z1/scene.xml
             shadows:=$${SHADOWS_AND_REFLECTIONS:-false} reflections:=$${SHADOWS_AND_REFLECTIONS:-false}"
 
@@ -82,7 +83,7 @@ services:
             MODEL=$$SHARE/scenes/umirobot_laboratory/scene.xml;
             CONFIG=$$SHARE/config/umirobot_laboratory.yaml;
             fi;
-            exec ros2 launch sas_robot_driver_mujoco robot_launch.py name:=umirobot
+            exec ros2 launch sas_robot_driver_mujoco robot_launch.py name:=umirobot client:=$$CLIENT
             model_path:=$$MODEL config_file:=$$CONFIG"
 
   # A scene of the host: SCENE_DIR (the folder of the scene, with the files it includes and its meshes) is mounted on
@@ -104,7 +105,7 @@ services:
     command: /bin/bash -c "
             test -f /scene/${SCENE_FILE:-scene.xml} ||
             { echo 'Set SCENE_DIR to the folder of the scene, and SCENE_FILE (see docker/.env)'; exit 1; };
-            ros2 launch sas_robot_driver_mujoco robot_launch.py name:=${ROBOT_NAME:-ur3e}
+            ros2 launch sas_robot_driver_mujoco robot_launch.py name:=${ROBOT_NAME:-ur3e} client:=$$CLIENT
             model_path:=/scene/${SCENE_FILE:-scene.xml}
             $${SHADOWS_AND_REFLECTIONS:+shadows:=true reflections:=true}
             $${CONFIG_FILE:+config_file:=/scene/$$CONFIG_FILE}"

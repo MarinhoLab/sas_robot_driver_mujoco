@@ -1,7 +1,7 @@
-# The services of compose.yaml (ur3e, z1, umirobot, scene and client) for Docker Desktop on macOS (Apple silicon: the images are built for
-# arm64, without emulation). From this folder:
-#   docker compose -f compose.macos.yaml up --build ur3e   # or z1, umirobot or scene
-#   docker compose -f compose.macos.yaml up --build ur3e client   # the UR3e, moved by the client
+# The services of compose.yaml for Docker Desktop on macOS (Apple silicon: the images are built for arm64, without
+# emulation). From this folder:
+#   docker compose -f compose.macos.yaml up --build umirobot   # or ur3e, z1 or scene
+#   CLIENT=true docker compose -f compose.macos.yaml up --build umirobot   # with a client that moves the robot
 # and open the window of the scene in the browser:
 #   http://localhost:6080/vnc.html?autoconnect=true&resize=scale
 #
@@ -11,7 +11,7 @@
 #   which is started with the driver and shown in the browser.
 # - The network. The host network is the one of the virtual machine, not of the Mac, so the containers use the network of
 #   this project. ROS 2 works between them, but not with ROS 2 nodes that run on macOS. To use the topics:
-#     docker compose -f compose.macos.yaml exec ur3e bash -c "ros2 topic echo /ur3e/get/joint_states"
+#     docker compose -f compose.macos.yaml exec umirobot bash -c "ros2 topic echo /umirobot/get/joint_states"
 #
 # Needs Docker Compose 2.24.4 or newer (!override and !reset). Its warning that DISPLAY is not set (by compose.yaml) is
 # harmless: DISPLAY is replaced here.
