@@ -1,6 +1,6 @@
 # sas_robot_driver_mujoco in a container, with the image of docker/Dockerfile. The services:
 #   umirobot: the UMIRobot (config/umirobot.yaml). With an NVIDIA GPU, in a laboratory, with realistic images.
-#   ur3e:     a UR3e (config/ur3e.yaml).
+#   ur3e:     a UR3e (config/ur3e.yaml). With an NVIDIA GPU, in a warehouse, with realistic images.
 #   z1:       a Unitree Z1 (config/z1.yaml).
 #   scene:    any scene of the host (an MJCF file in SCENE_DIR, see .env).
 #   client:   only the client in Python (scripts/joint_interface_example.py), to start it and stop it while one of the
@@ -54,12 +54,23 @@ x-driver: &driver
   stop_grace_period: 30s  # sigterm_timeout of the launch file.
 
 services:
+  # With SIMULATOR_RUNTIME=nvidia, the robot is on a workbench, in a warehouse (config/ur3e_warehouse.yaml), drawn with
+  # Filament, which is slow without a GPU.
   ur3e:
     <<: *driver
+    environment:
+      <<: *environment
+      WAREHOUSE: ${SIMULATOR_RUNTIME:+true}  # empty without the GPU
     command: /bin/bash -c "
-            ros2 launch sas_robot_driver_mujoco robot_launch.py name:=ur3e client:=$$CLIENT
-            model_path:=$${MUJOCO_ROBOTS_MODELS}/universal_robots_ur3e/scene.xml
-            shadows:=$${SHADOWS_AND_REFLECTIONS:-false} reflections:=$${SHADOWS_AND_REFLECTIONS:-false}"
+            SHARE=$$(ros2 pkg prefix --share sas_robot_driver_mujoco);
+            MODEL=$${MUJOCO_ROBOTS_MODELS}/universal_robots_ur3e/scene.xml;
+            CONFIG=$$SHARE/config/ur3e.yaml;
+            if [ -n \"$$WAREHOUSE\" ]; then
+            MODEL=$$SHARE/scenes/ur3e_warehouse/scene.xml;
+            CONFIG=$$SHARE/config/ur3e_warehouse.yaml;
+            fi;
+            exec ros2 launch sas_robot_driver_mujoco robot_launch.py name:=ur3e client:=$$CLIENT
+            model_path:=$$MODEL config_file:=$$CONFIG"
 
   z1:
     <<: *driver

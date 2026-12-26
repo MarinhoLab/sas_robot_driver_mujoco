@@ -54,6 +54,10 @@ CLIENT=true docker compose up --build umirobot
 
 **3.** To stop it, press Ctrl+C or close the window.
 
+The same commands start a UR3e, with `ur3e` in place of `umirobot`. With the GPU, it is in a warehouse:
+
+![The UR3e on a workbench, in a warehouse, moved by a client in Python](docs/images/ur3e_warehouse.gif)
+
 To move the robot yourself, start it without `CLIENT=true`, and send it the positions of its joints, in radians, from another
 terminal (in the same folder):
 
@@ -71,8 +75,8 @@ docker compose exec umirobot bash -c "ros2 topic echo /umirobot/get/joint_states
 
 | Service | |
 |---|---|
-| `umirobot` | The UMIRobot |
-| `ur3e` | A UR3e |
+| `umirobot` | The UMIRobot. With the GPU, in a laboratory, with realistic images |
+| `ur3e` | A UR3e. With the GPU, in a warehouse, with realistic images |
 | `z1` | A Unitree Z1, without its gripper |
 | `scene` | Your own scene (see below) |
 | `client` | Only the client, to start it and stop it while a robot is running |
@@ -170,6 +174,20 @@ ros2 launch sas_robot_driver_mujoco robot_launch.py name:=ur3e model_path:=$HOME
 
 ```shell
 ros2 launch sas_robot_driver_mujoco robot_launch.py name:=z1 model_path:=$HOME/cpp-interface-mujoco-robots/models/unitree_z1/scene.xml
+```
+
+**UR3e in a warehouse**, with realistic images ([`config/ur3e_warehouse.yaml`](config/ur3e_warehouse.yaml)). When this package is
+built, `MUJOCO_ROBOTS_MODELS` must be the folder of the models of cpp-interface-mujoco-robots:
+
+```shell
+export MUJOCO_ROBOTS_MODELS=$HOME/cpp-interface-mujoco-robots/models
+colcon build --packages-select sas_robot_driver_mujoco --cmake-force-configure
+source install/setup.bash
+```
+
+```shell
+SHARE=$(ros2 pkg prefix --share sas_robot_driver_mujoco)
+ros2 launch sas_robot_driver_mujoco robot_launch.py name:=ur3e config_file:=$SHARE/config/ur3e_warehouse.yaml model_path:=$SHARE/scenes/ur3e_warehouse/scene.xml
 ```
 
 ### Launch arguments

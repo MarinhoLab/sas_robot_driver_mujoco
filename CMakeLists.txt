@@ -130,6 +130,21 @@ else()
   message(WARNING "The UMIRobot of cpp-interface-mujoco was not found: scenes/umirobot_laboratory will not work")
 endif()
 
+# The robot of scenes/ur3e_warehouse is that of cpp-interface-mujoco-robots, which is optional: its folder models is given by
+# the environment variable MUJOCO_ROBOTS_MODELS when this package is built
+find_path(UR3E_DIR ur3e.xml
+    HINTS
+    ENV MUJOCO_ROBOTS_MODELS
+    PATH_SUFFIXES universal_robots_ur3e
+)
+if(UR3E_DIR)
+  get_filename_component(UR3E_REAL_DIR ${UR3E_DIR} REALPATH)
+  install(CODE "file(CREATE_LINK \"${UR3E_REAL_DIR}\"
+      \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/share/${PROJECT_NAME}/scenes/ur3e_warehouse/ur3e\" SYMBOLIC)")
+else()
+  message(STATUS "MUJOCO_ROBOTS_MODELS has no UR3e: scenes/ur3e_warehouse will not work")
+endif()
+
 # The example of a client in Python (ros2 run sas_robot_driver_mujoco joint_interface_example.py)
 install(PROGRAMS
     scripts/joint_interface_example.py
