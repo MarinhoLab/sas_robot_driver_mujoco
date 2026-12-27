@@ -15,9 +15,9 @@ find_package(Eigen3 REQUIRED)
 find_package(sas_core REQUIRED)
 find_package(sas_common REQUIRED)
 find_package(sas_robot_driver REQUIRED)
-# https://github.com/juanjqo/cpp-interface-mujoco (not a ROS package: install it first). If it is not
+# https://github.com/juanjqo/mujoco_stage (not a ROS package: install it first). If it is not
 # installed in a system path, add its prefix to CMAKE_PREFIX_PATH.
-find_package(dqrobotics-interface-mujoco 1.1 REQUIRED)
+find_package(mujoco_stage 2.1.1 REQUIRED)
 
 ####################################
 # CPP Shared Library Block [BEGIN] #
@@ -38,8 +38,8 @@ ament_target_dependencies(${PROJECT_NAME} PUBLIC
 
 target_link_libraries(${PROJECT_NAME}
     PUBLIC dqrobotics
-    # Private: the interface is hidden behind a pointer in the header
-    PRIVATE dqrobotics_extensions::interface-mujoco
+    # Private: the simulator is hidden behind a pointer in the header. MuJoCo is found by mujoco_stage
+    PRIVATE mujoco_stage::mujoco_stage mujoco::mujoco
 )
 
 target_include_directories(${PROJECT_NAME}
@@ -105,17 +105,53 @@ unset(RCLCPP_LOCAL_BINARY_NAME)
 ##########################
 
 ################################
-# Launch/Config/Models [BEGIN]  #
+# Launch/Config [BEGIN]         #
 # vvvvvvvvvvvvvvvvvvvvvvvvvvvv #
-# The models (e.g., models/umirobot/scene.xml), with their licenses
 install(DIRECTORY
     launch
     config
-    models
+    scenes
     DESTINATION share/${PROJECT_NAME}/
 )
+
+# The robot of scenes/umirobot_laboratory is that of mujoco_stage: a link to its folder, whose prefix is three or
+# four folders above its CMake files (lib/cmake/..., or lib/<architecture>/cmake/... in its Debian package)
+find_path(UMIROBOT_DIR umirobot.xml
+    HINTS
+    ${mujoco_stage_DIR}/../../..
+    ${mujoco_stage_DIR}/../../../..
+    PATH_SUFFIXES share/mujoco_stage/models/umirobot
+)
+if(UMIROBOT_DIR)
+  get_filename_component(UMIROBOT_REAL_DIR ${UMIROBOT_DIR} REALPATH)
+  install(CODE "file(CREATE_LINK \"${UMIROBOT_REAL_DIR}\"
+      \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/share/${PROJECT_NAME}/scenes/umirobot_laboratory/umirobot\" SYMBOLIC)")
+else()
+  message(WARNING "The UMIRobot of mujoco_stage was not found: scenes/umirobot_laboratory will not work")
+endif()
+
+# The robots of scenes/ur3e_warehouse and scenes/z1_laboratory are those of mujoco_stage_robots, which is optional: its
+# folder models is given by the environment variable MUJOCO_ROBOTS_MODELS when this package is built
+function(link_optional_robot robot model_folder scene)
+  find_path(${robot}_DIR ${robot}.xml HINTS ENV MUJOCO_ROBOTS_MODELS PATH_SUFFIXES ${model_folder})
+  if(${robot}_DIR)
+    get_filename_component(real_dir ${${robot}_DIR} REALPATH)
+    install(CODE "file(CREATE_LINK \"${real_dir}\"
+        \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/share/${PROJECT_NAME}/scenes/${scene}/${robot}\" SYMBOLIC)")
+  else()
+    message(STATUS "MUJOCO_ROBOTS_MODELS has no ${robot}: scenes/${scene} will not work")
+  endif()
+endfunction()
+link_optional_robot(ur3e universal_robots_ur3e ur3e_warehouse)
+link_optional_robot(z1 unitree_z1 z1_laboratory)
+
+# The example of a client in Python (ros2 run sas_robot_driver_mujoco joint_interface_example.py)
+install(PROGRAMS
+    scripts/joint_interface_example.py
+    DESTINATION lib/${PROJECT_NAME}
+)
 # ^^^^^^^^^^^^^^^^^^^^^^^^^^ #
-# Launch/Config/Models [END]  #
+# Launch/Config [END]         #
 ##############################
 
 if(BUILD_TESTING)

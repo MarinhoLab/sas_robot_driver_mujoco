@@ -3,19 +3,89 @@ SPDX-License-Identifier: LGPL-3.0-or-later
 Copyright (C) 2026 Juan Jose Quiroz Omana
 
 This file is part of sas_robot_driver_mujoco, a SAS robot driver for MuJoCo scenes, based on
-cpp-interface-mujoco (https://github.com/juanjqo/cpp-interface-mujoco).
+mujoco_stage (https://github.com/juanjqo/mujoco_stage).
 */
 
 #include <sas_robot_driver_mujoco/sas_robot_driver_mujoco.hpp>
-#include <dqrobotics_extensions/interfaces/mujoco/DQ_MujocoInterface.h>
+#include <mujoco_stage/Simulator.h>
+#include <mujoco_stage/SceneBuilder.h>
+#include <mujoco/mujoco.h>
 #include <sas_common/sas_object_server.hpp>
+#include <sas_common/sas_simulator_server.hpp>
+#include <algorithm>
+#include <cmath>
+#include <filesystem>
+#include <functional>
+#include <memory>
 #include <set>
 #include <stdexcept>
+#include <utility>
 
-using DQ_robotics_extensions::DQ_MujocoInterface;
+using mujoco_stage::Simulator;
 
 namespace sas
 {
+
+static constexpr double MAX_TRAIL_LENGTH = 1000.0;  // meters
+
+// The notice that the SAS classes print in the terminal (sas::Object), for the Messages panel of the GUI
+static const std::string SAS_NOTICE = "SAS (c) Murilo M. Marinho (murilomarinho.info) 2016-2026 LGPLv3";
+
+/**
+ * @brief The material of mujoco_stage with the name used in the parameters.
+ * @throws std::invalid_argument If there is none
+ */
+static mujoco_stage::SceneBuilder::MATERIAL _material(const std::string& name)
+{
+    using MATERIAL = mujoco_stage::SceneBuilder::MATERIAL;
+    static const std::vector<std::pair<std::string, MATERIAL>> materials = {
+        {"polished_metal", MATERIAL::POLISHED_METAL}, {"brushed_metal", MATERIAL::BRUSHED_METAL},
+        {"metallic_paint", MATERIAL::METALLIC_PAINT}, {"glossy_plastic", MATERIAL::GLOSSY_PLASTIC},
+        {"matte_plastic", MATERIAL::MATTE_PLASTIC},   {"rubber", MATERIAL::RUBBER},
+        {"crystal", MATERIAL::CRYSTAL}};
+    std::string names;
+    for (const auto& [material_name, material] : materials)
+    {
+        if (material_name == name)
+            return material;
+        names += (names.empty() ? "\"" : ", \"") + material_name + "\"";
+    }
+    throw std::invalid_argument("RobotDriverMujoco::The robot_material \"" + name + "\" is not one of " + names + ".");
+}
+
+/**
+ * @brief The names of the bodies of a robot that have geometries: those of its kinematic tree, from its base.
+ * @param model_path The MJCF file of the scene
+ * @param joint_name A joint of the robot
+ */
+static std::vector<std::string> _robot_bodies(const std::string& model_path, const std::string& joint_name)
+{
+    char error[1000] = "";
+    const std::unique_ptr<mjSpec, void(*)(mjSpec*)> spec(mj_parseXML(model_path.c_str(), nullptr, error, sizeof(error)),
+                                                         mj_deleteSpec);
+    if (!spec)
+        throw std::runtime_error("RobotDriverMujoco::Error reading \"" + model_path + "\": " + error);
+    mjsElement* joint = mjs_findElement(spec.get(), mjOBJ_JOINT, joint_name.c_str());
+    if (!joint)
+        throw std::runtime_error("RobotDriverMujoco::There is no joint \"" + joint_name + "\" in the scene.");
+
+    mjsBody* world = mjs_findBody(spec.get(), "world");
+    mjsBody* base = mjs_getParent(joint);
+    for (mjsBody* parent = mjs_getParent(base->element); parent && parent != world; parent = mjs_getParent(base->element))
+        base = parent;
+
+    std::vector<std::string> names;
+    const std::function<void(mjsBody*)> add = [&names, &add](mjsBody* body)
+    {
+        const std::string name = mjs_getString(mjs_getName(body->element));
+        if (!name.empty() && mjs_firstChild(body, mjOBJ_GEOM, 0))  // a body without a name cannot be changed
+            names.push_back(name);
+        for (mjsElement* child = mjs_firstChild(body, mjOBJ_BODY, 0); child; child = mjs_nextChild(body, child, 0))
+            add(mjs_asBody(child));
+    };
+    add(base);
+    return names;
+}
 
 /**
  * @brief RobotDriverMujoco::RobotDriverMujoco
@@ -45,15 +115,47 @@ RobotDriverMujoco::RobotDriverMujoco(const std::shared_ptr<rclcpp::Node>& node,
     if (configuration_.reference_frames_publish_period < 0)
         throw std::invalid_argument("RobotDriverMujoco::The reference_frames_publish_period cannot be negative.");
 
+    if (configuration_.renderer != "classic" && configuration_.renderer != "filament")
+        throw std::invalid_argument("RobotDriverMujoco::The renderer must be \"classic\" or \"filament\", not \""
+                                    + configuration_.renderer + "\".");
+
+    if (!configuration_.robot_material.empty())
+        _material(configuration_.robot_material);  // throws if it does not exist
+    const Eigen::VectorXd& color = configuration_.robot_color;
+    if (color.size() != 0 && (color.size() != 4 || color.minCoeff() < 0 || color.maxCoeff() > 1))
+        throw std::invalid_argument("RobotDriverMujoco::The robot_color must be [red, green, blue, opacity], from 0.0 to 1.0.");
+
     // A sas::ObjectServer for each reference frame: <node name>/<frame>/get/pose and .../set/pose
     std::set<std::string> names;
     for (const auto& frame : configuration_.reference_frames)
     {
         if (frame.name.empty() || !names.insert(frame.name).second)
             throw std::invalid_argument("RobotDriverMujoco::The reference frames need distinct, non-empty names.");
+        if (frame.trail && !(frame.trail_length > 0 && frame.trail_length <= MAX_TRAIL_LENGTH))
+            throw std::invalid_argument("RobotDriverMujoco::The trail_length of \"" + frame.name + "\" must be positive, "
+                                        "and " + std::to_string(static_cast<int>(MAX_TRAIL_LENGTH)) + " m at most.");
         reference_frame_servers_.push_back(
             std::make_unique<ObjectServer>(node, std::string(node->get_name()) + "/" + frame.name));
+        last_target_poses_.push_back(DQ_robotics::DQ(0));
     }
+
+    // A sas::SimulatorServer: <node name>/start_simulation and .../stop_simulation pause and resume the
+    // simulation, without resetting it (initialize() resets it)
+    simulator_server_ = std::make_unique<SimulatorServer>(node, std::string(node->get_name()));
+    simulator_server_->set_start_simulation_callback([this]()
+    {
+        if (!mi_)
+            return;
+        mi_->start_simulation();
+        mi_->log_message("Simulation resumed by a simulator client");
+    });
+    simulator_server_->set_stop_simulation_callback([this]()
+    {
+        if (!mi_)
+            return;
+        mi_->stop_simulation();
+        mi_->log_message("Simulation paused by a simulator client");
+    });
 
     // Run by RobotDriverROS at each iteration of its control loop
     set_control_loop_callback([this]()
@@ -70,16 +172,50 @@ RobotDriverMujoco::RobotDriverMujoco(const std::shared_ptr<rclcpp::Node>& node,
 RobotDriverMujoco::~RobotDriverMujoco() = default;
 
 /**
- * @brief RobotDriverMujoco::_update_reference_frames moves each reference frame to the last pose
- *        received on its set/pose topic (if any), and publishes their poses on their get/pose topics,
- *        every reference_frames_publish_period.
+ * @brief The name of the handle of a draggable reference frame.
+ */
+static std::string _handle_name(const std::string& framename)
+{
+    return framename + "_handle";
+}
+
+/**
+ * @brief The name of the trail of a reference frame.
+ */
+static std::string _trail_name(const std::string& framename)
+{
+    return framename + "_trail";
+}
+
+/**
+ * @brief RobotDriverMujoco::_update_reference_frames moves each reference frame to a new pose
+ *        received on its set/pose topic (if any), makes the draggable frames follow their handles, and
+ *        publishes the poses of the frames on their get/pose topics, every reference_frames_publish_period.
  */
 void RobotDriverMujoco::_update_reference_frames()
 {
     for (std::size_t i = 0; i < reference_frame_servers_.size(); i++)
+    {
+        const auto& frame = configuration_.reference_frames[i];
+        // Only a new pose moves the frame (and its handle), so that a draggable frame stays where it was dragged
         if (reference_frame_servers_[i]->is_enabled())  // a (unit) pose was received
-            mi_->set_reference_frame_pose(configuration_.reference_frames[i].name,
-                                          reference_frame_servers_[i]->get_target_pose());
+        {
+            const DQ_robotics::DQ target_pose = reference_frame_servers_[i]->get_target_pose();
+            if (target_pose != last_target_poses_[i])
+            {
+                // The trail starts at the first pose received, without a line from the initial one
+                if (frame.trail && last_target_poses_[i] == DQ_robotics::DQ(0))
+                    mi_->clear_trajectory(_trail_name(frame.name));
+                last_target_poses_[i] = target_pose;
+                mi_->set_reference_frame_pose(frame.name, target_pose);
+                if (frame.draggable)
+                    mi_->set_body_pose(_handle_name(frame.name), target_pose);
+            }
+        }
+        // A draggable frame follows its handle, which may have been dragged in the GUI
+        if (frame.draggable)
+            mi_->set_reference_frame_pose(frame.name, mi_->get_body_pose(_handle_name(frame.name)));
+    }
 
     const auto now = std::chrono::steady_clock::now();
     if (reference_frame_servers_.empty() || now < next_reference_frames_publish_time_)
@@ -104,21 +240,81 @@ void RobotDriverMujoco::_check_size(const Eigen::VectorXd& v, const std::string&
 }
 
 /**
- * @brief RobotDriverMujoco::connect loads the scene (and opens its window, unless headless), and adds
- *        the reference frames, at their initial poses.
+ * @brief RobotDriverMujoco::connect loads the scene (and opens its window, unless headless, with the
+ *        GUI if gui, drawn by the renderer), sets the material and the color of the robot, and adds the assets, and
+ *        the reference frames, at their initial poses, and their trails. The Messages panel of the GUI has the states of
+ *        the driver and, after initialize(), the notice of SAS.
+ * @throws std::runtime_error If gui is set and mujoco_stage was built without the GUI
  */
 void RobotDriverMujoco::connect()
 {
-    mi_ = std::make_unique<DQ_MujocoInterface>(configuration_.headless ? DQ_MujocoInterface::RENDERING::HEADLESS
-                                                                       : DQ_MujocoInterface::RENDERING::WINDOW,
-                                               "", configuration_.window_width, configuration_.window_height);
+    mi_ = std::make_unique<Simulator>(configuration_.headless ? Simulator::DISPLAY::HEADLESS
+                                                              : Simulator::DISPLAY::WINDOW,
+                                      "", configuration_.window_width, configuration_.window_height);
+    // Only the end of the path, to fit in a line of the panel (e.g., "unitree_z1/scene.xml")
+    const std::filesystem::path model(configuration_.model_path);
+    mi_->log_message("Connecting: loading " + (model.parent_path().filename()/model.filename()).string());
+    mi_->set_gui_enabled(configuration_.gui);  // the interface shows it by default
+    // Before the model, so that the window opens with them
+    mi_->set_shadows_enabled(configuration_.shadows);
+    mi_->set_reflections_enabled(configuration_.reflections);
+    if (configuration_.renderer == "filament" && !configuration_.headless)
+    {
+        if (Simulator::is_renderer_available(Simulator::RENDERER::FILAMENT))
+            mi_->set_view_mode(Simulator::VIEW_MODE::REALISTIC);
+        else
+            mi_->log_message("Filament is not available here (on Linux it needs Vulkan): using the classic renderer",
+                             Simulator::MESSAGE::WARNING);
+    }
     mi_->load_model(configuration_.model_path);
     mi_->get_joint_positions(configuration_.robot_joint_names);  // throws if a joint is not in the scene
+    // The handles of the draggable frames: kinematic bodies that do not collide, so they never push the robot. They
+    // start at the initial pose of their frame (also after a reset), and are a bit thicker than the axes, to be easy to
+    // click.
+    const auto& frames = configuration_.reference_frames;
+    const auto& assets = configuration_.assets;
+    const std::string& material = configuration_.robot_material;
+    const Eigen::VectorXd& color = configuration_.robot_color;
+    std::vector<std::string> robot_bodies;  // those to change
+    if (!material.empty() || color.size() != 0)
+        robot_bodies = _robot_bodies(configuration_.model_path, configuration_.robot_joint_names.front());
+    if (!robot_bodies.empty() || !assets.empty()
+        || std::any_of(frames.begin(), frames.end(), [](const auto& frame) { return frame.draggable; }))
+        mi_->edit_scene([&](mujoco_stage::SceneBuilder& scene) {
+            for (const auto& body : robot_bodies)
+            {
+                if (!material.empty())
+                    scene.set_material(body, _material(material));
+                if (color.size() != 0)
+                    scene.set_color(body, color);
+            }
+            for (const auto& asset : assets)
+                scene.add_asset(asset.name, asset.asset, asset.pose);
+            for (const auto& frame : frames)
+            {
+                if (!frame.draggable)
+                    continue;
+                scene.add_sphere(_handle_name(frame.name), frame.initial_pose, 3.0*frame.axis_width,
+                                 mujoco_stage::SceneBuilder::BODY::KINEMATIC,
+                                 Eigen::Vector4d(1.0, 0.6, 0.0, 0.35));
+                scene.set_collisions(_handle_name(frame.name), false);
+            }
+        });
     for (const auto& frame : configuration_.reference_frames)
     {
         mi_->add_reference_frame(frame.name, frame.axis_length, frame.axis_width, frame.opacity, frame.show_label);
         mi_->set_reference_frame_pose(frame.name, frame.initial_pose);
+        if (frame.trail)
+        {
+            // A point every 2 mm, or more in the long trails, as those added in the GUI
+            const double min_distance = std::max(0.002, frame.trail_length/2000.0);
+            const int max_points = std::max(2, static_cast<int>(std::lround(frame.trail_length/min_distance)) + 1);
+            mi_->add_trail_trajectory(_trail_name(frame.name), frame.name,
+                                      Simulator::TRAIL_SOURCE::REFERENCE_FRAME,
+                                      max_points, min_distance, frame.trail_color, frame.trail_width);
+        }
     }
+    mi_->log_message("Connected: robot with " + std::to_string(configuration_.robot_joint_names.size()) + " joints");
 }
 
 /**
@@ -142,6 +338,10 @@ void RobotDriverMujoco::initialize()
     else
         mi_->reset_simulation(configuration_.home_keyframe);
     mi_->start_simulation();
+    mi_->log_message("Initialized: running from " + (configuration_.home_keyframe.empty()
+                                                         ? "the initial state"
+                                                         : "keyframe \"" + configuration_.home_keyframe + "\""));
+    mi_->log_message(SAS_NOTICE);  // the last one, so that it is seen when the driver starts, also in a small window
 }
 
 /**
@@ -149,8 +349,10 @@ void RobotDriverMujoco::initialize()
  */
 void RobotDriverMujoco::deinitialize()
 {
-    if (mi_)
-        mi_->stop_simulation();
+    if (!mi_)
+        return;
+    mi_->stop_simulation();
+    mi_->log_message("Deinitialized: the simulation is stopped");
 }
 
 Eigen::VectorXd RobotDriverMujoco::get_joint_positions()

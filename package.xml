@@ -3,11 +3,9 @@
 <package format="3">
   <name>sas_robot_driver_mujoco</name>
   <version>0.1.0</version>
-  <description>A SAS robot driver for robots in MuJoCo scenes, simulated in the driver with cpp-interface-mujoco.</description>
+  <description>A SAS robot driver for robots in MuJoCo scenes, simulated in the driver with mujoco_stage.</description>
   <maintainer email="juanjqouk@gmail.com">Juan Jose Quiroz Omana</maintainer>
   <license>LGPL-3.0-or-later</license>
-  <!-- The model of the UMIRobot (models/umirobot), made from https://github.com/mmmarinho/umirobot -->
-  <license file="models/umirobot/LICENSE">GPL-3.0-or-later</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 
@@ -16,14 +14,17 @@
   <depend>sas_core</depend>
   <depend>sas_common</depend>
   <depend>sas_robot_driver</depend>
-  <!-- cpp-interface-mujoco (https://github.com/juanjqo/cpp-interface-mujoco) is not a ROS package. Its
-       Debian package (libdqrobotics-interface-mujoco, with MuJoCo's libmujoco.so) is built by the SmartArmStack
-       apt repository, whose rosdep file maps this key; without it, install cpp-interface-mujoco from source
-       first (see the README) and skip this key with rosdep's skip-keys. -->
-  <depend>libdqrobotics-interface-mujoco</depend>
+  <!-- mujoco_stage (https://github.com/juanjqo/mujoco_stage) is not a ROS package. Its Debian package
+       (libmujoco-stage, with MuJoCo's libmujoco.so) is built by the SmartArmStack apt repository, whose rosdep
+       file maps this key; without it, install mujoco_stage from source first (see the README) and skip this key
+       with rosdep's skip-keys. -->
+  <depend>libmujoco-stage</depend>
 
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
+  <!-- scripts/joint_interface_example.py. It also needs the Python bindings of SAS: pip install marinholab-sas-core -->
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
 
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
