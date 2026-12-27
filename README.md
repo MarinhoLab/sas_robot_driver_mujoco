@@ -1,9 +1,9 @@
-![Static Badge](https://img.shields.io/badge/status-experimental-critical)![Static Badge](https://img.shields.io/badge/Written_in-C%2B%2B17-blue)![Static Badge](https://img.shields.io/badge/ROS_2-Jazzy-blue)![Static Badge](https://img.shields.io/badge/MuJoCo-4.2-orange)[![cpp-interface-mujoco](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2FMarinhoLab%2Fsas_robot_driver_mujoco%2Fmain%2FCMakeLists.txt&search=find_package%5C%28dqrobotics-interface-mujoco%20%28%5B0-9.%5D%2B%29&replace=%241&label=cpp-interface-mujoco&color=blue)](https://github.com/juanjqo/cpp-interface-mujoco)
+![Static Badge](https://img.shields.io/badge/status-experimental-critical)![Static Badge](https://img.shields.io/badge/Written_in-C%2B%2B17-blue)![Static Badge](https://img.shields.io/badge/ROS_2-Jazzy-blue)![Static Badge](https://img.shields.io/badge/MuJoCo-4.2-orange)[![mujoco_stage](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2FMarinhoLab%2Fsas_robot_driver_mujoco%2Fmain%2FCMakeLists.txt&search=find_package%5C%28mujoco_stage%20%28%5B0-9.%5D%2B%29&replace=%241&label=mujoco_stage&color=blue)](https://github.com/juanjqo/mujoco_stage)
 
 # sas_robot_driver_mujoco
 
 A [SAS](https://smartarmstack.github.io/) robot driver for robots in [MuJoCo](https://mujoco.org) scenes, based on
-[cpp-interface-mujoco](https://github.com/juanjqo/cpp-interface-mujoco). The simulation runs inside the driver, in real time,
+[mujoco_stage](https://github.com/juanjqo/mujoco_stage). The simulation runs inside the driver, in real time,
 so a simulated robot has the same ROS 2 interface as a real robot with a SAS driver.
 
 ![The UMIRobot in a laboratory, moved by a client in Python](docs/images/umirobot_client.gif)
@@ -122,6 +122,11 @@ Docker has no access to the GPU of the Mac. The topics are visible from the cont
 docker compose -f compose.macos.yaml exec umirobot bash -c "ros2 topic echo /umirobot/get/joint_states"
 ```
 
+> [!NOTE]
+> mujoco_stage was called cpp-interface-mujoco. If you have it installed, with a version older than 2.0, install mujoco_stage
+> before building this package. The model of the UMIRobot is now in `share/mujoco_stage/models/umirobot`: update your
+> `model_path` if it has the previous folder.
+
 ## Installation without Docker
 
 Install first:
@@ -129,7 +134,7 @@ Install first:
 - [ROS 2 Jazzy](https://docs.ros.org/en/jazzy/Installation.html)
 - [SAS](https://smartarmstack.github.io/)
 - [DQ Robotics](https://github.com/dqrobotics/cpp)
-- [cpp-interface-mujoco](https://github.com/juanjqo/cpp-interface-mujoco/blob/main/docs/installation.md) 1.14.2 or newer. It is not
+- [mujoco_stage](https://github.com/juanjqo/mujoco_stage/blob/main/docs/installation.md) 2.0 or newer. It is not
   a ROS package. If it is not in a system path, add its prefix to `CMAKE_PREFIX_PATH` and `LD_LIBRARY_PATH`.
 
 Then, build this package in your workspace:
@@ -153,11 +158,11 @@ source install/setup.bash
 | ![The UMIRobot in the window of the driver](docs/images/umirobot.png) | ![The UR3e in the window of the driver](docs/images/ur3e.png) | ![The Unitree Z1 in the window of the driver](docs/images/z1.png) |
 | [`config/umirobot.yaml`](config/umirobot.yaml) | [`config/ur3e.yaml`](config/ur3e.yaml) | [`config/z1.yaml`](config/z1.yaml) |
 
-**UMIRobot.** Its [model](https://github.com/juanjqo/cpp-interface-mujoco/blob/main/robots/models/umirobot/README.md) is installed
-with cpp-interface-mujoco (in `/usr/share`, instead of `/usr/local/share`, with its Debian package):
+**UMIRobot.** Its [model](https://github.com/juanjqo/mujoco_stage/blob/main/robots/models/umirobot/README.md) is installed
+with mujoco_stage (in `/usr/share`, instead of `/usr/local/share`, with its Debian package):
 
 ```shell
-ros2 launch sas_robot_driver_mujoco robot_launch.py name:=umirobot model_path:=/usr/local/share/dqrobotics-interface-mujoco/models/umirobot/scene.xml
+ros2 launch sas_robot_driver_mujoco robot_launch.py name:=umirobot model_path:=/usr/local/share/mujoco_stage/models/umirobot/scene.xml
 ```
 
 **UMIRobot in a laboratory**, with realistic images ([`config/umirobot_laboratory.yaml`](config/umirobot_laboratory.yaml)). It needs a
@@ -168,22 +173,22 @@ SHARE=$(ros2 pkg prefix --share sas_robot_driver_mujoco)
 ros2 launch sas_robot_driver_mujoco robot_launch.py name:=umirobot config_file:=$SHARE/config/umirobot_laboratory.yaml model_path:=$SHARE/scenes/umirobot_laboratory/scene.xml
 ```
 
-**UR3e and Unitree Z1.** Their models are in [cpp-interface-mujoco-robots](https://github.com/juanjqo/cpp-interface-mujoco-robots),
+**UR3e and Unitree Z1.** Their models are in [mujoco_stage_robots](https://github.com/juanjqo/mujoco_stage_robots),
 here cloned in the home folder:
 
 ```shell
-ros2 launch sas_robot_driver_mujoco robot_launch.py name:=ur3e model_path:=$HOME/cpp-interface-mujoco-robots/models/universal_robots_ur3e/scene.xml
+ros2 launch sas_robot_driver_mujoco robot_launch.py name:=ur3e model_path:=$HOME/mujoco_stage_robots/models/universal_robots_ur3e/scene.xml
 ```
 
 ```shell
-ros2 launch sas_robot_driver_mujoco robot_launch.py name:=z1 model_path:=$HOME/cpp-interface-mujoco-robots/models/unitree_z1/scene.xml
+ros2 launch sas_robot_driver_mujoco robot_launch.py name:=z1 model_path:=$HOME/mujoco_stage_robots/models/unitree_z1/scene.xml
 ```
 
 **UR3e in a warehouse, and Z1 in a laboratory**, with realistic images
-([`config/ur3e_warehouse.yaml`](config/ur3e_warehouse.yaml) and [`config/z1_laboratory.yaml`](config/z1_laboratory.yaml)). When this package is built, `MUJOCO_ROBOTS_MODELS` must be the folder of the models of cpp-interface-mujoco-robots:
+([`config/ur3e_warehouse.yaml`](config/ur3e_warehouse.yaml) and [`config/z1_laboratory.yaml`](config/z1_laboratory.yaml)). When this package is built, `MUJOCO_ROBOTS_MODELS` must be the folder of the models of mujoco_stage_robots:
 
 ```shell
-export MUJOCO_ROBOTS_MODELS=$HOME/cpp-interface-mujoco-robots/models
+export MUJOCO_ROBOTS_MODELS=$HOME/mujoco_stage_robots/models
 colcon build --packages-select sas_robot_driver_mujoco --cmake-force-configure
 source install/setup.bash
 ```
@@ -256,11 +261,11 @@ sas_ur_control_template, by Murilo M. Marinho.
 `model_path` is any MuJoCo model ([MJCF](https://mujoco.readthedocs.io/en/stable/XMLreference.html)), with everything that the
 simulation needs: the robots, the objects, the materials, the lights and the point of view of the window. To use yours:
 
-1. Write the scene, or make it in the [editor](https://github.com/juanjqo/cpp-interface-mujoco/blob/main/docs/gui.md) of
-   cpp-interface-mujoco. Each joint of the robot needs an actuator.
+1. Write the scene, or make it in the [editor](https://github.com/juanjqo/mujoco_stage/blob/main/docs/gui.md) of
+   mujoco_stage. Each joint of the robot needs an actuator.
    [`scenes/umirobot_laboratory/scene.xml`](scenes/umirobot_laboratory/scene.xml) is a basic example, with comments, to copy and
    change. In it, `umirobot/umirobot.xml` is the model of the robot: when this package is built, `umirobot` is made a link to its folder in
-   cpp-interface-mujoco. In your own folder, write the path of your robot.
+   mujoco_stage. In your own folder, write the path of your robot.
 2. Copy a file of [`config`](config), and write in it the names and the limits of the joints of your robot.
 3. Give both files to the driver:
 
@@ -273,10 +278,10 @@ the robot without changing its model, e.g., the Z1 of [`config/z1_laboratory.yam
 
 ![The UMIRobot on a table, in a laboratory, drawn with Filament](docs/images/umirobot_laboratory.jpg)
 
-### Assets of cpp-interface-mujoco
+### Assets of mujoco_stage
 
-The [assets](https://github.com/juanjqo/cpp-interface-mujoco/blob/main/docs/scene_builder.md#assets) of
-cpp-interface-mujoco (furniture, floors and complete environments) can be added to the scene in the parameters:
+The [assets](https://github.com/juanjqo/mujoco_stage/blob/main/docs/scene_builder.md#assets) of
+mujoco_stage (furniture, floors and complete environments) can be added to the scene in the parameters:
 
 ```yaml
 asset_names: ["laboratory", "chair"]  # their names in the scene
@@ -303,12 +308,12 @@ They are in the file given by `config_file`. `model_path`, `headless` and `gui` 
 | `home_keyframe` | optional (`""`) | Keyframe to start from (`""`: the initial state of the model) |
 | `headless` | optional (`false`) | Run without a window |
 | `gui` | optional (`true`) | Show the GUI of the window |
-| `renderer` | optional (`"classic"`) | The renderer of the window: `"classic"` (the one of MuJoCo), or `"filament"`, for realistic images, which needs a GPU to be fast. If [Filament](https://github.com/juanjqo/cpp-interface-mujoco/blob/main/docs/installation.md#realistic-images-filament) is not available, the classic one is used, and the *Messages* panel says so |
+| `renderer` | optional (`"classic"`) | The renderer of the window: `"classic"` (the one of MuJoCo), or `"filament"`, for realistic images, which needs a GPU to be fast. If [Filament](https://github.com/juanjqo/mujoco_stage/blob/main/docs/installation.md#realistic-images-filament) is not available, the classic one is used, and the *Messages* panel says so |
 | `robot_material` | optional (`""`: those of the model) | What the robot looks made of, with the renderer `"filament"`: `"polished_metal"`, `"brushed_metal"`, `"metallic_paint"`, `"glossy_plastic"`, `"matte_plastic"`, `"rubber"` or `"crystal"` (transparent). It is for all its links, which keep their colors |
 | `robot_color` | optional (those of the model) | `[red, green, blue, opacity]`, from `0.0` to `1.0`: one color for all the links of the robot |
 | `shadows`, `reflections` | optional (`false`) | Draw them in the window (faster without them if there is no GPU) |
 | `window_width`, `window_height` | optional (`1280`, `920`) | Size of the window, in screen coordinates |
-| `asset_names` | optional (none) | [Assets](#assets-of-cpp-interface-mujoco) added to the scene |
+| `asset_names` | optional (none) | [Assets](#assets-of-mujoco_stage) added to the scene |
 | `reference_frame_names` | optional (none) | The [reference frames](#reference-frames) |
 | `reference_frames_publish_period` | optional (`0.01`) | Period of the `get/pose` topics of the reference frames, in seconds |
 

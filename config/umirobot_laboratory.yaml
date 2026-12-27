@@ -20,7 +20,7 @@
     shadows: true         # optional (default false)
     reflections: true     # optional (default false)
 
-    # Optional: assets of cpp-interface-mujoco (furniture, floors and environments, see its docs/scene_builder.md), added to the
+    # Optional: assets of mujoco_stage (furniture, floors and environments, see its docs/scene_builder.md), added to the
     # scene. Remove asset_names if your scene has everything.
     asset_names: ["laboratory", "table"]  # their names in the scene
     assets:

@@ -3,7 +3,7 @@ SPDX-License-Identifier: LGPL-3.0-or-later
 Copyright (C) 2026 Juan Jose Quiroz Omana
 
 This file is part of sas_robot_driver_mujoco, a SAS robot driver for MuJoCo scenes, based on
-cpp-interface-mujoco (https://github.com/juanjqo/cpp-interface-mujoco).
+mujoco_stage (https://github.com/juanjqo/mujoco_stage).
 */
 
 #include <rclcpp/rclcpp.hpp>
@@ -33,7 +33,7 @@ static DQ_robotics::DQ get_pose(std::shared_ptr<rclcpp::Node>& node, const std::
 
 /**
  * @brief Reads the assets of the parameters: their names in the scene, in asset_names, and, optionally, for each name,
- *        assets.<name>.asset (its name in cpp-interface-mujoco, e.g., "environment_laboratory"; by default, the same
+ *        assets.<name>.asset (its name in mujoco_stage, e.g., "environment_laboratory"; by default, the same
  *        name) and .pose ([x, y, z, qw, qx, qy, qz], in the world).
  */
 static std::vector<sas::RobotDriverMujocoAsset> get_assets(std::shared_ptr<rclcpp::Node>& node)

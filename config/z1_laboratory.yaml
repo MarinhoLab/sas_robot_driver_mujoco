@@ -21,7 +21,7 @@
     robot_material: "brushed_metal"       # optional: what the robot looks made of (default: the materials of its model)
     robot_color: [0.62, 0.62, 0.63, 1.0]  # optional: red, green, blue, opacity (default: the colors of its model)
 
-    # Assets of cpp-interface-mujoco, added to the scene (see its docs/scene_builder.md). The top of the table is at z = 0
+    # Assets of mujoco_stage, added to the scene (see its docs/scene_builder.md). The top of the table is at z = 0
     asset_names: ["laboratory", "table", "shelf", "stool", "beaker", "flask"]  # their names in the scene
     assets:
       laboratory:

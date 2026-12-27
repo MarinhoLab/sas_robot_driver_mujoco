@@ -3,12 +3,12 @@ SPDX-License-Identifier: LGPL-3.0-or-later
 Copyright (C) 2026 Juan Jose Quiroz Omana
 
 This file is part of sas_robot_driver_mujoco, a SAS robot driver for MuJoCo scenes, based on
-cpp-interface-mujoco (https://github.com/juanjqo/cpp-interface-mujoco).
+mujoco_stage (https://github.com/juanjqo/mujoco_stage).
 */
 
 #include <sas_robot_driver_mujoco/sas_robot_driver_mujoco.hpp>
-#include <dqrobotics_extensions/interfaces/mujoco/DQ_MujocoInterface.h>
-#include <dqrobotics_extensions/interfaces/mujoco/DQ_MujocoSceneBuilder.h>
+#include <mujoco_stage/Simulator.h>
+#include <mujoco_stage/SceneBuilder.h>
 #include <mujoco/mujoco.h>
 #include <sas_common/sas_object_server.hpp>
 #include <sas_common/sas_simulator_server.hpp>
@@ -21,7 +21,7 @@ cpp-interface-mujoco (https://github.com/juanjqo/cpp-interface-mujoco).
 #include <stdexcept>
 #include <utility>
 
-using DQ_robotics_extensions::DQ_MujocoInterface;
+using mujoco_stage::Simulator;
 
 namespace sas
 {
@@ -32,12 +32,12 @@ static constexpr double MAX_TRAIL_LENGTH = 1000.0;  // meters
 static const std::string SAS_NOTICE = "SAS (c) Murilo M. Marinho (murilomarinho.info) 2016-2026 LGPLv3";
 
 /**
- * @brief The material of cpp-interface-mujoco with the name used in the parameters.
+ * @brief The material of mujoco_stage with the name used in the parameters.
  * @throws std::invalid_argument If there is none
  */
-static DQ_robotics_extensions::DQ_MujocoSceneBuilder::MATERIAL _material(const std::string& name)
+static mujoco_stage::SceneBuilder::MATERIAL _material(const std::string& name)
 {
-    using MATERIAL = DQ_robotics_extensions::DQ_MujocoSceneBuilder::MATERIAL;
+    using MATERIAL = mujoco_stage::SceneBuilder::MATERIAL;
     static const std::vector<std::pair<std::string, MATERIAL>> materials = {
         {"polished_metal", MATERIAL::POLISHED_METAL}, {"brushed_metal", MATERIAL::BRUSHED_METAL},
         {"metallic_paint", MATERIAL::METALLIC_PAINT}, {"glossy_plastic", MATERIAL::GLOSSY_PLASTIC},
@@ -244,13 +244,13 @@ void RobotDriverMujoco::_check_size(const Eigen::VectorXd& v, const std::string&
  *        GUI if gui, drawn by the renderer), sets the material and the color of the robot, and adds the assets, and
  *        the reference frames, at their initial poses, and their trails. The Messages panel of the GUI has the states of
  *        the driver and, after initialize(), the notice of SAS.
- * @throws std::runtime_error If gui is set and cpp-interface-mujoco was built without the GUI
+ * @throws std::runtime_error If gui is set and mujoco_stage was built without the GUI
  */
 void RobotDriverMujoco::connect()
 {
-    mi_ = std::make_unique<DQ_MujocoInterface>(configuration_.headless ? DQ_MujocoInterface::DISPLAY::HEADLESS
-                                                                       : DQ_MujocoInterface::DISPLAY::WINDOW,
-                                               "", configuration_.window_width, configuration_.window_height);
+    mi_ = std::make_unique<Simulator>(configuration_.headless ? Simulator::DISPLAY::HEADLESS
+                                                              : Simulator::DISPLAY::WINDOW,
+                                      "", configuration_.window_width, configuration_.window_height);
     // Only the end of the path, to fit in a line of the panel (e.g., "unitree_z1/scene.xml")
     const std::filesystem::path model(configuration_.model_path);
     mi_->log_message("Connecting: loading " + (model.parent_path().filename()/model.filename()).string());
@@ -260,11 +260,11 @@ void RobotDriverMujoco::connect()
     mi_->set_reflections_enabled(configuration_.reflections);
     if (configuration_.renderer == "filament" && !configuration_.headless)
     {
-        if (DQ_MujocoInterface::is_renderer_available(DQ_MujocoInterface::RENDERER::FILAMENT))
-            mi_->set_view_mode(DQ_MujocoInterface::VIEW_MODE::REALISTIC);
+        if (Simulator::is_renderer_available(Simulator::RENDERER::FILAMENT))
+            mi_->set_view_mode(Simulator::VIEW_MODE::REALISTIC);
         else
             mi_->log_message("Filament is not available here (on Linux it needs Vulkan): using the classic renderer",
-                             DQ_MujocoInterface::MESSAGE::WARNING);
+                             Simulator::MESSAGE::WARNING);
     }
     mi_->load_model(configuration_.model_path);
     mi_->get_joint_positions(configuration_.robot_joint_names);  // throws if a joint is not in the scene
@@ -280,7 +280,7 @@ void RobotDriverMujoco::connect()
         robot_bodies = _robot_bodies(configuration_.model_path, configuration_.robot_joint_names.front());
     if (!robot_bodies.empty() || !assets.empty()
         || std::any_of(frames.begin(), frames.end(), [](const auto& frame) { return frame.draggable; }))
-        mi_->edit_scene([&](DQ_robotics_extensions::DQ_MujocoSceneBuilder& scene) {
+        mi_->edit_scene([&](mujoco_stage::SceneBuilder& scene) {
             for (const auto& body : robot_bodies)
             {
                 if (!material.empty())
@@ -295,7 +295,7 @@ void RobotDriverMujoco::connect()
                 if (!frame.draggable)
                     continue;
                 scene.add_sphere(_handle_name(frame.name), frame.initial_pose, 3.0*frame.axis_width,
-                                 DQ_robotics_extensions::DQ_MujocoSceneBuilder::BODY::KINEMATIC,
+                                 mujoco_stage::SceneBuilder::BODY::KINEMATIC,
                                  Eigen::Vector4d(1.0, 0.6, 0.0, 0.35));
                 scene.set_collisions(_handle_name(frame.name), false);
             }
@@ -310,7 +310,7 @@ void RobotDriverMujoco::connect()
             const double min_distance = std::max(0.002, frame.trail_length/2000.0);
             const int max_points = std::max(2, static_cast<int>(std::lround(frame.trail_length/min_distance)) + 1);
             mi_->add_trail_trajectory(_trail_name(frame.name), frame.name,
-                                      DQ_MujocoInterface::TRAIL_SOURCE::REFERENCE_FRAME,
+                                      Simulator::TRAIL_SOURCE::REFERENCE_FRAME,
                                       max_points, min_distance, frame.trail_color, frame.trail_width);
         }
     }
