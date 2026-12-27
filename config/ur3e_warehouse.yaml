@@ -20,7 +20,7 @@
     shadows: true         # optional (default false)
     reflections: true     # optional (default false)
 
-    # Assets of cpp-interface-mujoco, added to the scene (see its docs/scene_builder.md)
+    # Assets of mujoco_stage, added to the scene (see its docs/scene_builder.md)
     asset_names: ["warehouse", "workbench"]  # their names in the scene
     assets:
       warehouse:

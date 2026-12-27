@@ -1,5 +1,5 @@
-# A Unitree Z1 (without its gripper) in a MuJoCo scene, e.g., the scene of cpp-interface-mujoco-robots:
-#   <cpp-interface-mujoco-robots>/models/unitree_z1/scene.xml
+# A Unitree Z1 (without its gripper) in a MuJoCo scene, e.g., the scene of mujoco_stage_robots:
+#   <mujoco_stage_robots>/models/unitree_z1/scene.xml
 # The scene is given to the launch file (model_path:=<scene.xml>).
 /**:
   ros__parameters:

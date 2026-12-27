@@ -3,7 +3,7 @@ SPDX-License-Identifier: LGPL-3.0-or-later
 Copyright (C) 2026 Juan Jose Quiroz Omana
 
 This file is part of sas_robot_driver_mujoco, a SAS robot driver for MuJoCo scenes, based on
-cpp-interface-mujoco (https://github.com/juanjqo/cpp-interface-mujoco).
+mujoco_stage (https://github.com/juanjqo/mujoco_stage).
 */
 
 #pragma once
@@ -19,9 +19,9 @@ cpp-interface-mujoco (https://github.com/juanjqo/cpp-interface-mujoco).
 #include <sas_core/sas_robot_driver.hpp>
 #include <sas_core/sas_shutdown_signaler.hpp>
 
-namespace DQ_robotics_extensions
+namespace mujoco_stage
 {
-class DQ_MujocoInterface;
+class Simulator;
 }
 
 namespace sas
@@ -52,8 +52,8 @@ struct RobotDriverMujocoReferenceFrame
 };
 
 /**
- * @brief An asset of cpp-interface-mujoco added to the scene: furniture, a floor, or an environment (see
- *        DQ_MujocoSceneBuilder::add_asset()).
+ * @brief An asset of mujoco_stage added to the scene: furniture, a floor, or an environment (see
+ *        SceneBuilder::add_asset()).
  */
 struct RobotDriverMujocoAsset
 {
@@ -89,11 +89,11 @@ struct RobotDriverMujocoConfiguration
 
 /**
  * @brief RobotDriver for a robot in a MuJoCo scene, simulated in this process with
- *        cpp-interface-mujoco.
+ *        mujoco_stage.
  *
  * connect() loads the scene (and adds its assets and its reference frames), initialize() resets it (to
  * home_keyframe, if any) and starts the simulation in real time, in the threads of
- * DQ_MujocoInterface, and deinitialize() stops it. The joint commands go to the actuators of the
+ * Simulator, and deinitialize() stops it. The joint commands go to the actuators of the
  * joints, which must be of the kind of the command: position actuators for
  * set_target_joint_positions(), velocity actuators for set_target_joint_velocities(), and motors for
  * set_target_joint_torques().
@@ -110,7 +110,7 @@ class RobotDriverMujoco: public RobotDriver
 {
 private:
     RobotDriverMujocoConfiguration configuration_;
-    std::unique_ptr<DQ_robotics_extensions::DQ_MujocoInterface> mi_;
+    std::unique_ptr<mujoco_stage::Simulator> mi_;
 
     std::vector<std::unique_ptr<ObjectServer>> reference_frame_servers_;  // one per reference frame
     std::vector<DQ_robotics::DQ> last_target_poses_;                      // the last pose of each set/pose topic

@@ -15,9 +15,9 @@ find_package(Eigen3 REQUIRED)
 find_package(sas_core REQUIRED)
 find_package(sas_common REQUIRED)
 find_package(sas_robot_driver REQUIRED)
-# https://github.com/juanjqo/cpp-interface-mujoco (not a ROS package: install it first). If it is not
+# https://github.com/juanjqo/mujoco_stage (not a ROS package: install it first). If it is not
 # installed in a system path, add its prefix to CMAKE_PREFIX_PATH.
-find_package(dqrobotics-interface-mujoco 1.14.2 REQUIRED)
+find_package(mujoco_stage 2.0 REQUIRED)
 
 ####################################
 # CPP Shared Library Block [BEGIN] #
@@ -38,8 +38,8 @@ ament_target_dependencies(${PROJECT_NAME} PUBLIC
 
 target_link_libraries(${PROJECT_NAME}
     PUBLIC dqrobotics
-    # Private: the interface is hidden behind a pointer in the header. MuJoCo is found by cpp-interface-mujoco
-    PRIVATE dqrobotics_extensions::interface-mujoco mujoco::mujoco
+    # Private: the simulator is hidden behind a pointer in the header. MuJoCo is found by mujoco_stage
+    PRIVATE mujoco_stage::mujoco_stage mujoco::mujoco
 )
 
 target_include_directories(${PROJECT_NAME}
@@ -114,23 +114,23 @@ install(DIRECTORY
     DESTINATION share/${PROJECT_NAME}/
 )
 
-# The robot of scenes/umirobot_laboratory is that of cpp-interface-mujoco: a link to its folder, whose prefix is three or
+# The robot of scenes/umirobot_laboratory is that of mujoco_stage: a link to its folder, whose prefix is three or
 # four folders above its CMake files (lib/cmake/..., or lib/<architecture>/cmake/... in its Debian package)
 find_path(UMIROBOT_DIR umirobot.xml
     HINTS
-    ${dqrobotics-interface-mujoco_DIR}/../../..
-    ${dqrobotics-interface-mujoco_DIR}/../../../..
-    PATH_SUFFIXES share/dqrobotics-interface-mujoco/models/umirobot
+    ${mujoco_stage_DIR}/../../..
+    ${mujoco_stage_DIR}/../../../..
+    PATH_SUFFIXES share/mujoco_stage/models/umirobot
 )
 if(UMIROBOT_DIR)
   get_filename_component(UMIROBOT_REAL_DIR ${UMIROBOT_DIR} REALPATH)
   install(CODE "file(CREATE_LINK \"${UMIROBOT_REAL_DIR}\"
       \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/share/${PROJECT_NAME}/scenes/umirobot_laboratory/umirobot\" SYMBOLIC)")
 else()
-  message(WARNING "The UMIRobot of cpp-interface-mujoco was not found: scenes/umirobot_laboratory will not work")
+  message(WARNING "The UMIRobot of mujoco_stage was not found: scenes/umirobot_laboratory will not work")
 endif()
 
-# The robots of scenes/ur3e_warehouse and scenes/z1_laboratory are those of cpp-interface-mujoco-robots, which is optional: its
+# The robots of scenes/ur3e_warehouse and scenes/z1_laboratory are those of mujoco_stage_robots, which is optional: its
 # folder models is given by the environment variable MUJOCO_ROBOTS_MODELS when this package is built
 function(link_optional_robot robot model_folder scene)
   find_path(${robot}_DIR ${robot}.xml HINTS ENV MUJOCO_ROBOTS_MODELS PATH_SUFFIXES ${model_folder})

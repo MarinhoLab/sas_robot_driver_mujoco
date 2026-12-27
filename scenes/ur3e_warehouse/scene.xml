@@ -3,7 +3,7 @@
   Copyright (C) 2026 Juan Jose Quiroz Omana
 
   The UR3e on a workbench, in a warehouse. The robot is at the origin, on the workbench. The workbench, and the warehouse with its
-  floor and its lights, are assets of cpp-interface-mujoco, which are added by the parameters asset_names and assets
+  floor and its lights, are assets of mujoco_stage, which are added by the parameters asset_names and assets
   (config/ur3e_warehouse.yaml). See scenes/umirobot_laboratory/scene.xml for a similar scene with more comments.
 -->
 <mujoco model="UR3e in a warehouse">
@@ -19,7 +19,7 @@
     <material name="gold" rgba="1 0.77 0.34 1" metallic="1" roughness="0.2"/>
     <material name="red_plastic" rgba="0.8 0.08 0.05 1" metallic="0" roughness="0.3"/>
 
-    <!-- The robot of cpp-interface-mujoco-robots: in the installed folder, ur3e is a link to its folder -->
+    <!-- The robot of mujoco_stage_robots: in the installed folder, ur3e is a link to its folder -->
     <model name="ur3e" file="ur3e/ur3e.xml"/>
   </asset>
 
