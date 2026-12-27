@@ -1,0 +1,40 @@
+<!--
+  SPDX-License-Identifier: LGPL-3.0-or-later
+  Copyright (C) 2026 Juan Jose Quiroz Omana
+
+  The UR3e on a workbench, in a warehouse. The robot is at the origin, on the workbench. The workbench, and the warehouse with its
+  floor and its lights, are assets of mujoco_stage, which are added by the parameters asset_names and assets
+  (config/ur3e_warehouse.yaml). See scenes/umirobot_laboratory/scene.xml for a similar scene with more comments.
+-->
+<mujoco model="UR3e in a warehouse">
+  <option integrator="implicitfast"/>  <!-- as the model of the robot -->
+
+  <!-- The first point of view of the window -->
+  <statistic center="0.1 0 0.22" extent="0.95"/>
+  <visual>
+    <global azimuth="125" elevation="-14"/>
+  </visual>
+
+  <asset>
+    <material name="gold" rgba="1 0.77 0.34 1" metallic="1" roughness="0.2"/>
+    <material name="red_plastic" rgba="0.8 0.08 0.05 1" metallic="0" roughness="0.3"/>
+
+    <!-- The robot of mujoco_stage_robots: in the installed folder, ur3e is a link to its folder -->
+    <model name="ur3e" file="ur3e/ur3e.xml"/>
+  </asset>
+
+  <worldbody>
+    <!-- All the names of the robot have the prefix (arm_elbow_joint, arm_home...) -->
+    <attach model="ur3e" body="base_link" prefix="arm_"/>
+
+    <!-- Two objects that can be moved. The top of the workbench is at z = 0, and the floor, at z = -0.9 -->
+    <body name="box" pos="0.38 -0.16 0.04" euler="0 0 25">
+      <freejoint/>
+      <geom type="box" size="0.04 0.04 0.04" mass="0.2" material="red_plastic"/>
+    </body>
+    <body name="ball" pos="0.45 0.12 0.04">
+      <freejoint/>
+      <geom type="sphere" size="0.04" mass="0.2" condim="6" friction="1 0.005 0.001" material="gold"/>
+    </body>
+  </worldbody>
+</mujoco>
