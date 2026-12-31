@@ -42,7 +42,7 @@ static mujoco_stage::SceneBuilder::MATERIAL _material(const std::string& name)
         {"polished_metal", MATERIAL::POLISHED_METAL}, {"brushed_metal", MATERIAL::BRUSHED_METAL},
         {"metallic_paint", MATERIAL::METALLIC_PAINT}, {"glossy_plastic", MATERIAL::GLOSSY_PLASTIC},
         {"matte_plastic", MATERIAL::MATTE_PLASTIC},   {"rubber", MATERIAL::RUBBER},
-        {"crystal", MATERIAL::CRYSTAL}};
+        {"crystal", MATERIAL::CRYSTAL},               {"gold", MATERIAL::GOLD}};
     std::string names;
     for (const auto& [material_name, material] : materials)
     {
@@ -244,7 +244,6 @@ void RobotDriverMujoco::_check_size(const Eigen::VectorXd& v, const std::string&
  *        GUI if gui, drawn by the renderer), sets the material and the color of the robot, and adds the assets, and
  *        the reference frames, at their initial poses, and their trails. The Messages panel of the GUI has the states of
  *        the driver and, after initialize(), the notice of SAS.
- * @throws std::runtime_error If gui is set and mujoco_stage was built without the GUI
  */
 void RobotDriverMujoco::connect()
 {

@@ -134,7 +134,7 @@ Install first:
 - [ROS 2 Jazzy](https://docs.ros.org/en/jazzy/Installation.html)
 - [SAS](https://smartarmstack.github.io/)
 - [DQ Robotics](https://github.com/dqrobotics/cpp)
-- [mujoco_stage](https://github.com/juanjqo/mujoco_stage/blob/main/docs/installation.md) 2.1.1 or newer. It is not
+- [mujoco_stage](https://github.com/juanjqo/mujoco_stage/blob/main/docs/installation.md) 2.38.0 or newer. It is not
   a ROS package. If it is not in a system path, add its prefix to `CMAKE_PREFIX_PATH` and `LD_LIBRARY_PATH`.
 
 Then, build this package in your workspace:
@@ -309,7 +309,7 @@ They are in the file given by `config_file`. `model_path`, `headless` and `gui` 
 | `headless` | optional (`false`) | Run without a window |
 | `gui` | optional (`true`) | Show the GUI of the window |
 | `renderer` | optional (`"classic"`) | The renderer of the window: `"classic"` (the one of MuJoCo), or `"filament"`, for realistic images, which needs a GPU to be fast. If [Filament](https://github.com/juanjqo/mujoco_stage/blob/main/docs/installation.md#realistic-images-filament) is not available, the classic one is used, and the *Messages* panel says so |
-| `robot_material` | optional (`""`: those of the model) | What the robot looks made of, with the renderer `"filament"`: `"polished_metal"`, `"brushed_metal"`, `"metallic_paint"`, `"glossy_plastic"`, `"matte_plastic"`, `"rubber"` or `"crystal"` (transparent). It is for all its links, which keep their colors |
+| `robot_material` | optional (`""`: those of the model) | What the robot looks made of, with the renderer `"filament"`: `"polished_metal"`, `"brushed_metal"`, `"metallic_paint"`, `"glossy_plastic"`, `"matte_plastic"`, `"rubber"`, `"crystal"` (transparent) or `"gold"`. It is for all its links, which keep their colors |
 | `robot_color` | optional (those of the model) | `[red, green, blue, opacity]`, from `0.0` to `1.0`: one color for all the links of the robot |
 | `shadows`, `reflections` | optional (`false`) | Draw them in the window (faster without them if there is no GPU) |
 | `window_width`, `window_height` | optional (`1280`, `920`) | Size of the window, in screen coordinates |

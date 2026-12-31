@@ -17,7 +17,7 @@ find_package(sas_common REQUIRED)
 find_package(sas_robot_driver REQUIRED)
 # https://github.com/juanjqo/mujoco_stage (not a ROS package: install it first). If it is not
 # installed in a system path, add its prefix to CMAKE_PREFIX_PATH.
-find_package(mujoco_stage 2.1.1 REQUIRED)
+find_package(mujoco_stage 2.38.0 REQUIRED)
 
 ####################################
 # CPP Shared Library Block [BEGIN] #
