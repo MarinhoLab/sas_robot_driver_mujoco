@@ -114,34 +114,35 @@ install(DIRECTORY
     DESTINATION share/${PROJECT_NAME}/
 )
 
-# The robot of scenes/umirobot_laboratory is that of mujoco_stage: a link to its folder, whose prefix is three or
-# four folders above its CMake files (lib/cmake/..., or lib/<architecture>/cmake/... in its Debian package)
-find_path(UMIROBOT_DIR umirobot.xml
-    HINTS
-    ${mujoco_stage_DIR}/../../..
-    ${mujoco_stage_DIR}/../../../..
-    PATH_SUFFIXES share/mujoco_stage/models/umirobot
-)
-if(UMIROBOT_DIR)
-  get_filename_component(UMIROBOT_REAL_DIR ${UMIROBOT_DIR} REALPATH)
-  install(CODE "file(CREATE_LINK \"${UMIROBOT_REAL_DIR}\"
-      \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/share/${PROJECT_NAME}/scenes/umirobot_laboratory/umirobot\" SYMBOLIC)")
-else()
-  message(WARNING "The UMIRobot of mujoco_stage was not found: scenes/umirobot_laboratory will not work")
-endif()
-
-# The robots of scenes/ur3e_warehouse and scenes/z1_laboratory are those of mujoco_stage_robots, which is optional: its
-# folder models is given by the environment variable MUJOCO_ROBOTS_MODELS when this package is built
+# The robots of the scenes are those of mujoco_stage_robots, which is optional: a link to the folder of each one. They are
+# searched in its folder models, given by the environment variable MUJOCO_ROBOTS_MODELS when this package is built. The
+# UMIRobot is also installed with its library (from 2.1), and with mujoco_stage until 2.46. The prefix of each one is three
+# or four folders above its CMake files (lib/cmake/..., or lib/<architecture>/cmake/... in a Debian package)
+find_package(mujoco_stage_robots QUIET)
+set(ROBOTS_PREFIXES)
+foreach(package mujoco_stage_robots mujoco_stage)
+  if(${package}_DIR)
+    list(APPEND ROBOTS_PREFIXES ${${package}_DIR}/../../.. ${${package}_DIR}/../../../..)
+  endif()
+endforeach()
 function(link_optional_robot robot model_folder scene)
-  find_path(${robot}_DIR ${robot}.xml HINTS ENV MUJOCO_ROBOTS_MODELS PATH_SUFFIXES ${model_folder})
-  if(${robot}_DIR)
-    get_filename_component(real_dir ${${robot}_DIR} REALPATH)
+  # First in the folder that was given: the second call does nothing if the first one finds it
+  find_path(${robot}_MODEL_DIR ${robot}.xml HINTS ENV MUJOCO_ROBOTS_MODELS PATH_SUFFIXES ${model_folder} NO_DEFAULT_PATH)
+  find_path(${robot}_MODEL_DIR ${robot}.xml
+      HINTS ${ROBOTS_PREFIXES}
+      PATH_SUFFIXES share/mujoco_stage_robots/models/${model_folder} share/mujoco_stage/models/${model_folder}
+  )
+  if(${robot}_MODEL_DIR)
+    get_filename_component(real_dir ${${robot}_MODEL_DIR} REALPATH)
+    message(STATUS "scenes/${scene}: ${robot} of ${real_dir}")
     install(CODE "file(CREATE_LINK \"${real_dir}\"
         \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/share/${PROJECT_NAME}/scenes/${scene}/${robot}\" SYMBOLIC)")
   else()
-    message(STATUS "MUJOCO_ROBOTS_MODELS has no ${robot}: scenes/${scene} will not work")
+    message(WARNING "The model of ${robot} was not found: scenes/${scene} will not work. Set MUJOCO_ROBOTS_MODELS to the "
+                    "folder models of mujoco_stage_robots, and build again with --cmake-force-configure")
   endif()
 endfunction()
+link_optional_robot(umirobot umirobot umirobot_laboratory)
 link_optional_robot(ur3e universal_robots_ur3e ur3e_warehouse)
 link_optional_robot(z1 unitree_z1 z1_laboratory)
 

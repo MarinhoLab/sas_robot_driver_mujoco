@@ -27,7 +27,7 @@
     <material name="gold" rgba="1 0.77 0.34 1" metallic="1" roughness="0.2"/>
     <material name="red_plastic" rgba="0.8 0.08 0.05 1" metallic="0" roughness="0.3"/>
 
-    <!-- The robot, in its own file: that of mujoco_stage, to which umirobot is a link in the installed folder -->
+    <!-- The robot, in its own file: that of mujoco_stage_robots, to which umirobot is a link in the installed folder -->
     <model name="umirobot" file="umirobot/umirobot.xml"/>
   </asset>
 

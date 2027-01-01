@@ -124,8 +124,8 @@ docker compose -f compose.macos.yaml exec umirobot bash -c "ros2 topic echo /umi
 
 > [!NOTE]
 > mujoco_stage was called cpp-interface-mujoco. If you have it installed, with a version older than 2.0, install mujoco_stage
-> before building this package. The model of the UMIRobot is now in `share/mujoco_stage/models/umirobot`: update your
-> `model_path` if it has the previous folder.
+> before building this package. The model of the UMIRobot is now in mujoco_stage_robots
+> (`models/umirobot`), and not in mujoco_stage, from its version 2.47: update your `model_path` if it has a previous folder.
 
 ## Installation without Docker
 
@@ -136,6 +136,15 @@ Install first:
 - [DQ Robotics](https://github.com/dqrobotics/cpp)
 - [mujoco_stage](https://github.com/juanjqo/mujoco_stage/blob/main/docs/installation.md) 2.38.0 or newer. It is not
   a ROS package. If it is not in a system path, add its prefix to `CMAKE_PREFIX_PATH` and `LD_LIBRARY_PATH`.
+
+The models of the robots (UMIRobot, UR3e and Unitree Z1) are in [mujoco_stage_robots](https://github.com/juanjqo/mujoco_stage_robots).
+It does not need to be built: clone it, here in the home folder, and set `MUJOCO_ROBOTS_MODELS` to the folder of its models. It is read when
+this package is built, for the scenes in a laboratory and in a warehouse:
+
+```shell
+git clone https://github.com/juanjqo/mujoco_stage_robots ~/mujoco_stage_robots
+export MUJOCO_ROBOTS_MODELS=$HOME/mujoco_stage_robots/models
+```
 
 Then, build this package in your workspace:
 
@@ -158,11 +167,12 @@ source install/setup.bash
 | ![The UMIRobot in the window of the driver](docs/images/umirobot.png) | ![The UR3e in the window of the driver](docs/images/ur3e.png) | ![The Unitree Z1 in the window of the driver](docs/images/z1.png) |
 | [`config/umirobot.yaml`](config/umirobot.yaml) | [`config/ur3e.yaml`](config/ur3e.yaml) | [`config/z1.yaml`](config/z1.yaml) |
 
-**UMIRobot.** Its [model](https://github.com/juanjqo/mujoco_stage/blob/main/robots/models/umirobot/README.md) is installed
-with mujoco_stage (in `/usr/share`, instead of `/usr/local/share`, with its Debian package):
+The models are in mujoco_stage_robots, cloned in the home folder (see [Installation without Docker](#installation-without-docker)).
+
+**UMIRobot**, whose [model](https://github.com/juanjqo/mujoco_stage_robots/blob/main/models/umirobot/README.md) is under the GPL:
 
 ```shell
-ros2 launch sas_robot_driver_mujoco robot_launch.py name:=umirobot model_path:=/usr/local/share/mujoco_stage/models/umirobot/scene.xml
+ros2 launch sas_robot_driver_mujoco robot_launch.py name:=umirobot model_path:=$HOME/mujoco_stage_robots/models/umirobot/scene.xml
 ```
 
 **UMIRobot in a laboratory**, with realistic images ([`config/umirobot_laboratory.yaml`](config/umirobot_laboratory.yaml)). It needs a
@@ -173,8 +183,7 @@ SHARE=$(ros2 pkg prefix --share sas_robot_driver_mujoco)
 ros2 launch sas_robot_driver_mujoco robot_launch.py name:=umirobot config_file:=$SHARE/config/umirobot_laboratory.yaml model_path:=$SHARE/scenes/umirobot_laboratory/scene.xml
 ```
 
-**UR3e and Unitree Z1.** Their models are in [mujoco_stage_robots](https://github.com/juanjqo/mujoco_stage_robots),
-here cloned in the home folder:
+**UR3e and Unitree Z1:**
 
 ```shell
 ros2 launch sas_robot_driver_mujoco robot_launch.py name:=ur3e model_path:=$HOME/mujoco_stage_robots/models/universal_robots_ur3e/scene.xml
@@ -185,13 +194,7 @@ ros2 launch sas_robot_driver_mujoco robot_launch.py name:=z1 model_path:=$HOME/m
 ```
 
 **UR3e in a warehouse, and Z1 in a laboratory**, with realistic images
-([`config/ur3e_warehouse.yaml`](config/ur3e_warehouse.yaml) and [`config/z1_laboratory.yaml`](config/z1_laboratory.yaml)). When this package is built, `MUJOCO_ROBOTS_MODELS` must be the folder of the models of mujoco_stage_robots:
-
-```shell
-export MUJOCO_ROBOTS_MODELS=$HOME/mujoco_stage_robots/models
-colcon build --packages-select sas_robot_driver_mujoco --cmake-force-configure
-source install/setup.bash
-```
+([`config/ur3e_warehouse.yaml`](config/ur3e_warehouse.yaml) and [`config/z1_laboratory.yaml`](config/z1_laboratory.yaml)):
 
 ```shell
 SHARE=$(ros2 pkg prefix --share sas_robot_driver_mujoco)
@@ -265,7 +268,7 @@ simulation needs: the robots, the objects, the materials, the lights and the poi
    mujoco_stage. Each joint of the robot needs an actuator.
    [`scenes/umirobot_laboratory/scene.xml`](scenes/umirobot_laboratory/scene.xml) is a basic example, with comments, to copy and
    change. In it, `umirobot/umirobot.xml` is the model of the robot: when this package is built, `umirobot` is made a link to its folder in
-   mujoco_stage. In your own folder, write the path of your robot.
+   mujoco_stage_robots. In your own folder, write the path of your robot.
 2. Copy a file of [`config`](config), and write in it the names and the limits of the joints of your robot.
 3. Give both files to the driver:
 

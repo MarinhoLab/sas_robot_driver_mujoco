@@ -1,5 +1,5 @@
-# The UMIRobot (https://mmmarinho.github.io/UMIRobot/) in a MuJoCo scene: that of mujoco_stage, installed with it,
-#   /usr/local/share/mujoco_stage/models/umirobot/scene.xml
+# The UMIRobot (https://mmmarinho.github.io/UMIRobot/) in a MuJoCo scene: that of mujoco_stage_robots, installed with it,
+#   /usr/local/share/mujoco_stage_robots/models/umirobot/scene.xml
 # The scene is given to the launch file (model_path:=<scene.xml>), or by the umirobot service of docker/compose.yaml.
 /**:
   ros__parameters:

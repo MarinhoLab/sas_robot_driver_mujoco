@@ -90,7 +90,7 @@ services:
             exec ros2 launch sas_robot_driver_mujoco robot_launch.py name:=z1 client:=$$CLIENT
             model_path:=$$MODEL config_file:=$$CONFIG"
 
-  # Its model is installed with mujoco_stage. With SIMULATOR_RUNTIME=nvidia, the robot is on a table, in a
+  # With SIMULATOR_RUNTIME=nvidia, the robot is on a table, in a
   # laboratory (config/umirobot_laboratory.yaml), drawn with Filament, which is slow without a GPU.
   umirobot:
     <<: *driver
@@ -99,7 +99,7 @@ services:
       LABORATORY: ${SIMULATOR_RUNTIME:+true}  # empty without the GPU
     command: /bin/bash -c "
             SHARE=$$(ros2 pkg prefix --share sas_robot_driver_mujoco);
-            MODEL=/usr/local/share/mujoco_stage/models/umirobot/scene.xml;
+            MODEL=$${MUJOCO_ROBOTS_MODELS}/umirobot/scene.xml;
             CONFIG=$$SHARE/config/umirobot.yaml;
             if [ -n \"$$LABORATORY\" ]; then
             MODEL=$$SHARE/scenes/umirobot_laboratory/scene.xml;
